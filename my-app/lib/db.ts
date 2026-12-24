@@ -17,7 +17,6 @@ import {
   OAuthProvider,
   onIdTokenChanged,
   signInWithEmailAndPassword,
-  signInWithPopup,
   signInWithRedirect,
   signOut as firebaseSignOut,
   updateProfile,
@@ -97,28 +96,20 @@ function waitForFirebaseUser(): Promise<FirebaseUser | null> {
 }
 
 /**
- * Popup sign-in is blocked by browsers more often than it should be (strict
- * popup blockers, and especially installed/standalone PWAs — Safari on iOS
- * barely supports popups once the app is added to the Home Screen). Fall
- * back to a full-page redirect, which always works; completeRedirectSignIn()
- * picks the result back up after Firebase sends the user back here.
+ * Popup sign-in (window.open + postMessage back to the opener) is unreliable:
+ * blocked outright by strict popup blockers, barely works in installed/
+ * standalone PWAs (Safari on iOS especially), and even when the browser lets
+ * the popup open, cross-window communication back to the opener can still
+ * silently fail. A full-page redirect has none of those failure modes — it's
+ * one top-level navigation, no popup, no cross-window messaging — so use it
+ * unconditionally. completeRedirectSignIn() picks the result back up once
+ * Firebase sends the user back here.
  */
 async function signInWithOAuth(provider: AuthProvider) {
   try {
-    const { user } = await signInWithPopup(firebaseAuth, provider);
-    await syncSessionCookie(user, true);
-    const session = toDbSession(user);
-    sessionCache = { at: Date.now(), value: session };
-    return { data: { session }, error: null };
+    await signInWithRedirect(firebaseAuth, provider); // navigates away; completeRedirectSignIn() finishes this on return
+    return { data: { session: null }, error: null };
   } catch (err) {
-    const code = (err as { code?: string } | null)?.code;
-    if (code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request") {
-      return { data: { session: null }, error: null }; // user backed out — not a real error
-    }
-    if (code === "auth/popup-blocked" || code === "auth/operation-not-supported-in-this-environment") {
-      await signInWithRedirect(firebaseAuth, provider); // navigates away; completeRedirectSignIn() finishes this on return
-      return { data: { session: null }, error: null };
-    }
     return { data: { session: null }, error: { message: friendlyAuthError(err) } };
   }
 }
