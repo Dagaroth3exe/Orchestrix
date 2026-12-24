@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowUp, BookOpen, CheckSquare, Sparkles, Timer } from "lucide-react";
 import { Btn, Equalizer } from "@/app/components/kit";
@@ -25,6 +25,14 @@ export default function CommandBar({ onCreated, onUndone }: { onCreated: (r: Age
   const [undone, setUndone] = useState(false);
   const input = useRef<HTMLTextAreaElement>(null);
   const timer = useFocusTimer();
+
+  // grow with the text (iOS Safari doesn't size textareas to their content)
+  useLayoutEffect(() => {
+    const el = input.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${el.scrollHeight}px`;
+  }, [text]);
 
   const run = async (value: string, mode: AgentMode = "auto") => {
     if (!value.trim() || busy) return;
@@ -73,7 +81,7 @@ export default function CommandBar({ onCreated, onUndone }: { onCreated: (r: Age
         )}
       </div>
 
-      <form onSubmit={(e) => { e.preventDefault(); run(text); }} className="flex items-end gap-2 rounded-xl bg-surface-2 p-2 pl-4 focus-within:ring-2 focus-within:ring-accent">
+      <form onSubmit={(e) => { e.preventDefault(); run(text); }} className="flex items-end gap-2 rounded-xl bg-surface-2 p-2 pl-4">
         <textarea
           ref={input}
           value={text}
@@ -85,8 +93,8 @@ export default function CommandBar({ onCreated, onUndone }: { onCreated: (r: Age
           rows={1}
           disabled={busy}
           aria-label="Add tasks, save a note or start a timer"
-          placeholder="Add tasks, save a note, start a timer…"
-          className="field-sizing-content max-h-52 min-h-11 flex-1 resize-none bg-transparent py-2.5 text-base leading-6 text-fg placeholder:text-subtle focus:outline-none focus-visible:outline-none disabled:opacity-60"
+          placeholder="A task, note or timer…"
+          className="max-h-52 min-h-11 flex-1 resize-none bg-transparent py-2.5 text-base leading-6 text-fg placeholder:text-subtle focus:outline-none disabled:opacity-60"
         />
         <button type="submit" disabled={busy || !text.trim()} aria-label="Send" className="grid size-11 shrink-0 place-items-center rounded-lg bg-accent text-accent-ink disabled:opacity-40">
           <ArrowUp className="size-5" />
