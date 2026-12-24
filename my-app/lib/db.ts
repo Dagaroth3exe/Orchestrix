@@ -180,13 +180,20 @@ const auth = {
     return signInWithOAuth(provider);
   },
 
-  /** Call once on app load (e.g. the Login page) to finish a sign-in that fell back to a redirect. */
+  /**
+   * Call once on app load (e.g. the Login page) to finish a sign-in that fell
+   * back to a redirect. Firebase sometimes finishes processing the redirect
+   * (and fires onIdTokenChanged) before getRedirectResult() itself resolves,
+   * so that call alone isn't reliable — fall back to just checking whether a
+   * user is now signed in at all.
+   */
   async completeRedirectSignIn(): Promise<{ data: { session: DbSession | null }; error: Err }> {
     try {
       const result = await getRedirectResult(firebaseAuth);
-      if (!result) return { data: { session: null }, error: null }; // no redirect was pending
-      await syncSessionCookie(result.user, true);
-      const session = toDbSession(result.user);
+      const user = result?.user ?? (await waitForFirebaseUser());
+      if (!user) return { data: { session: null }, error: null }; // no redirect was pending, nobody signed in
+      await syncSessionCookie(user, true);
+      const session = toDbSession(user);
       sessionCache = { at: Date.now(), value: session };
       return { data: { session }, error: null };
     } catch (err) {
