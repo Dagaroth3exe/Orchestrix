@@ -371,7 +371,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   );
 
   return (
-    <div className="flex h-dvh">
+    <div className="flex h-app">
       {/* ── Sidebar: iPad & Mac (md+). Compact icon rail at md, full labelled sidebar at lg+ —
           the same "regular width" layout Apple's own apps (Notes, Reminders, Mail) use,
           just denser on a narrower iPad than on a Mac window. ── */}

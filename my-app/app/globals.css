@@ -189,6 +189,22 @@ body {
   overflow: hidden;
 }
 
+/* Installed on iOS, 100% and 100dvh leave out the status bar height, so the
+   page ends short of the screen; 100vh covers all of it. In a browser tab it
+   is the other way round: 100vh runs under Safari's toolbar. */
+@utility h-app {
+  height: 100dvh;
+  @media (display-mode: standalone) {
+    height: 100vh;
+  }
+}
+@media (display-mode: standalone) {
+  html,
+  body {
+    height: 100vh;
+  }
+}
+
 body {
   background: var(--bg);
   color: var(--fg);

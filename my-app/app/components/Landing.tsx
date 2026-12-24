@@ -44,11 +44,11 @@ export default function Landing() {
   }, []);
 
   return (
-    <div className="relative h-dvh w-full overflow-hidden">
+    <div className="relative h-app w-full overflow-hidden">
       {desktop && <ScoreBackground />}
-      <div className="relative z-10 flex h-dvh flex-col">
+      <div className="relative z-10 flex h-full flex-col">
       {/* Top bar — same edge-to-edge bar as the app */}
-      <header className="flex h-16 shrink-0 items-center justify-between border-b border-line bg-surface px-4 md:px-6">
+      <header className="flex h-[calc(4rem+env(safe-area-inset-top))] shrink-0 items-center justify-between border-b border-line bg-surface px-4 pt-[env(safe-area-inset-top)] md:px-6">
         <Wordmark />
         <button
           onClick={toggle}
@@ -61,7 +61,7 @@ export default function Landing() {
 
       {/* Hero — two balanced columns, vertically centred in the remaining screen */}
       <main className="flex-1 overflow-y-auto">
-        <div className="mx-auto grid min-h-full w-full max-w-6xl content-center justify-center gap-8 px-5 py-10 md:px-8 lg:grid-cols-[minmax(0,34rem)_26rem] lg:gap-x-20 lg:gap-y-8">
+        <div className="mx-auto grid min-h-full w-full max-w-6xl content-center justify-center gap-8 px-5 pt-10 pb-[calc(2.5rem+env(safe-area-inset-bottom))] md:px-8 lg:grid-cols-[minmax(0,34rem)_26rem] lg:gap-x-20 lg:gap-y-8">
           {/* Left (top): message */}
           <div className="lg:self-end">
             <p
