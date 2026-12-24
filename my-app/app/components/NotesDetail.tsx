@@ -61,10 +61,10 @@ export default function NotesDetail({
         body: JSON.stringify({ title: note.title, content: isEditing ? localContent : note.content }),
       });
       const json = await res.json();
-      if (!res.ok) setAnalyzeError(json.error || "Analysis failed");
+      if (!res.ok) setAnalyzeError(json.error || "Couldn't summarize this note.");
       else setAnalysis(json.analysis);
-    } catch (err) {
-      setAnalyzeError(err instanceof Error ? err.message : "Network error");
+    } catch {
+      setAnalyzeError("Couldn't reach the server. Check your connection and try again.");
     } finally {
       setAnalyzing(false);
     }
@@ -91,11 +91,11 @@ export default function NotesDetail({
           <ArrowLeft />
         </Btn>
         <p className="mr-auto truncate text-xs text-subtle">
-          Updated {note.updatedAt} · {words} word{words === 1 ? "" : "s"}
+          <span className="max-sm:hidden">Updated {note.updatedAt} · </span>{words} word{words === 1 ? "" : "s"}
         </p>
         <Btn variant="soft" size="sm" onClick={handleAnalyze} disabled={analyzing}>
           <Sparkles className={cn(analyzing && "animate-pulse text-accent")} />
-          <span className="max-sm:hidden">{analyzing ? "Analyzing…" : "Analyze"}</span>
+          {analyzing ? "Summarizing…" : "Summarize"}
         </Btn>
         {isEditing ? (
           <Btn variant="accent" size="sm" onClick={handleSave} disabled={isSaving}>
@@ -114,45 +114,19 @@ export default function NotesDetail({
       {/* Body */}
       <div className="flex-1 overflow-y-auto">
         <div className="mx-auto flex h-full max-w-3xl flex-col px-5 py-6 md:px-10 md:py-10">
-          {isEditing ? (
-            <>
-              <input
-                autoFocus
-                value={localTitle}
-                onChange={(e) => setLocalTitle(e.target.value)}
-                placeholder="Untitled"
-                className="w-full bg-transparent font-display text-3xl font-bold tracking-[-0.03em] text-fg placeholder:text-subtle focus:outline-none md:text-4xl"
-              />
-              <textarea
-                value={localContent}
-                onChange={(e) => setLocalContent(e.target.value)}
-                placeholder="Start writing…"
-                className="mt-4 min-h-64 w-full flex-1 resize-none bg-transparent text-[15px] leading-7 text-fg placeholder:text-subtle focus:outline-none"
-              />
-              <p className="mt-2 text-[11px] text-subtle max-md:hidden">⌘/Ctrl + S to save · Esc to cancel</p>
-            </>
-          ) : (
-            <button onDoubleClick={onEditToggle} className="cursor-text text-left" title="Double-click to edit">
-              <h1 className="font-display text-3xl font-bold tracking-[-0.03em] text-fg md:text-4xl">{note.title}</h1>
-              <p className="mt-4 text-[15px] leading-7 whitespace-pre-wrap text-fg/85">
-                {note.content || note.preview || <span className="text-subtle">This note is empty. Double-click to start writing.</span>}
-              </p>
-            </button>
-          )}
-
           {analyzeError && (
-            <p className="mt-6 rounded-xl bg-danger-soft px-4 py-2.5 text-sm text-danger">{analyzeError}</p>
+            <p className="mb-6 rounded-xl bg-danger-soft px-4 py-2.5 text-sm text-danger">{analyzeError}</p>
           )}
 
             {analysis && (
               <section
-                className="mt-8 rounded-2xl border border-accent/25 bg-accent-soft p-5"
+                className="mb-8 rounded-2xl border border-accent/25 bg-accent-soft p-5"
               >
                 <div className="mb-3 flex items-center justify-between">
                   <span className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.14em] text-accent">
-                    <Sparkles className="size-3.5" /> AI analysis
+                    <Sparkles className="size-3.5" /> AI summary
                   </span>
-                  <button onClick={() => setAnalysis(null)} className="text-subtle hover:text-fg" aria-label="Close analysis">
+                  <button onClick={() => setAnalysis(null)} className="text-subtle hover:text-fg" aria-label="Close summary">
                     <X className="size-4" />
                   </button>
                 </div>
@@ -195,6 +169,32 @@ export default function NotesDetail({
                 </div>
               </section>
             )}
+
+          {isEditing ? (
+            <>
+              <input
+                autoFocus
+                value={localTitle}
+                onChange={(e) => setLocalTitle(e.target.value)}
+                placeholder="Untitled"
+                className="w-full bg-transparent font-display text-3xl font-bold tracking-[-0.03em] text-fg placeholder:text-subtle focus:outline-none md:text-4xl"
+              />
+              <textarea
+                value={localContent}
+                onChange={(e) => setLocalContent(e.target.value)}
+                placeholder="Start writing…"
+                className="mt-4 min-h-64 w-full flex-1 resize-none bg-transparent text-[15px] leading-7 text-fg placeholder:text-subtle focus:outline-none"
+              />
+              <p className="mt-2 text-[11px] text-subtle max-md:hidden">⌘/Ctrl + S to save · Esc to cancel</p>
+            </>
+          ) : (
+            <button onDoubleClick={onEditToggle} className="cursor-text text-left" title="Double-click to edit">
+              <h1 className="font-display text-3xl font-bold tracking-[-0.03em] text-fg md:text-4xl">{note.title}</h1>
+              <p className="mt-4 text-[15px] leading-7 whitespace-pre-wrap text-fg/85">
+                {note.content || note.preview || <span className="text-subtle">This note is empty. Double-click to start writing.</span>}
+              </p>
+            </button>
+          )}
         </div>
       </div>
     </div>
