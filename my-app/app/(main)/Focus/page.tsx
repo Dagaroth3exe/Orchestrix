@@ -1,46 +1,17 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { Pause, Play, RotateCcw } from "lucide-react";
 import { Btn, PageHeader } from "@/app/components/kit";
+import { focusTimer, formatClock as fmt, useFocusTimer } from "@/lib/focusTimer";
 import { cn } from "@/lib/utils";
 
 const PRESETS = [5, 15, 25, 45, 60];
 const R = 140;
 const C = 2 * Math.PI * R;
 
-const fmt = (s: number) => `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
-
 export default function FocusPage() {
-  const [sessionMin, setSessionMin] = useState(25);
-  const [breakMin, setBreakMin] = useState(5);
-  const [timeLeft, setTimeLeft] = useState(25 * 60);
-  const [running, setRunning] = useState(false);
-  const [isBreak, setIsBreak] = useState(false);
-  const [completed, setCompleted] = useState(0);
-
-  // tick
-  useEffect(() => {
-    if (!running) return;
-    const id = setInterval(() => setTimeLeft((t) => Math.max(0, t - 1)), 1000);
-    return () => clearInterval(id);
-  }, [running]);
-
-  // phase change when the clock hits zero
-  useEffect(() => {
-    if (!running || timeLeft > 0) return;
-    const t = setTimeout(() => {
-      if (!isBreak) {
-        setCompleted((c) => c + 1);
-        setIsBreak(true);
-        setTimeLeft(breakMin * 60);
-      } else {
-        setIsBreak(false);
-        setTimeLeft(sessionMin * 60);
-      }
-    }, 0);
-    return () => clearTimeout(t);
-  }, [running, timeLeft, isBreak, sessionMin, breakMin]);
+  const { sessionMin, breakMin, isBreak, running, timeLeft, total, completed, focusedMin } = useFocusTimer();
 
   // show the clock in the tab title while running
   useEffect(() => {
@@ -49,22 +20,7 @@ export default function FocusPage() {
     return () => { document.title = original; };
   }, [running, timeLeft, isBreak]);
 
-  const total = (isBreak ? breakMin : sessionMin) * 60;
   const progress = total ? (total - timeLeft) / total : 0;
-
-  const setSession = (m: number) => {
-    setSessionMin(m);
-    if (!running && !isBreak) setTimeLeft(m * 60);
-  };
-  const setBreak = (m: number) => {
-    setBreakMin(m);
-    if (!running && isBreak) setTimeLeft(m * 60);
-  };
-  const reset = () => {
-    setRunning(false);
-    setIsBreak(false);
-    setTimeLeft(sessionMin * 60);
-  };
 
   return (
     <div className="flex h-full flex-col overflow-y-auto">
@@ -127,10 +83,10 @@ export default function FocusPage() {
           </div>
 
           <div className="mt-8 flex items-center gap-3">
-            <Btn variant="ghost" size="icon" onClick={reset} aria-label="Reset" className="border border-line">
+            <Btn variant="ghost" size="icon" onClick={focusTimer.reset} aria-label="Reset" className="border border-line">
               <RotateCcw />
             </Btn>
-            <Btn variant={running ? "primary" : "accent"} onClick={() => setRunning((r) => !r)} className="h-12 min-w-36 px-6 text-base">
+            <Btn variant={running ? "primary" : "accent"} onClick={() => (running ? focusTimer.pause() : focusTimer.start())} className="h-12 min-w-36 px-6 text-base">
               {running ? <Pause /> : <Play />}
               {running ? "Pause" : timeLeft < total ? "Resume" : "Start"}
             </Btn>
@@ -145,7 +101,7 @@ export default function FocusPage() {
               {PRESETS.map((m) => (
                 <button
                   key={m}
-                  onClick={() => setSession(m)}
+                  onClick={() => focusTimer.setSession(m)}
                   disabled={running}
                   className={cn(
                     "h-10 rounded-xl text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50",
@@ -159,8 +115,8 @@ export default function FocusPage() {
           </div>
 
           <div className="space-y-6 rounded-2xl border border-line bg-surface-2/40 p-5">
-            <Slider label="Focus" value={sessionMin} min={1} max={90} onChange={setSession} disabled={running} />
-            <Slider label="Break" value={breakMin} min={1} max={30} onChange={setBreak} disabled={running} />
+            <Slider label="Focus" value={sessionMin} min={1} max={180} onChange={focusTimer.setSession} disabled={running} />
+            <Slider label="Break" value={breakMin} min={1} max={60} onChange={focusTimer.setBreak} disabled={running} />
           </div>
 
           {/* Today — fills the remaining height so both columns end together */}
@@ -172,7 +128,7 @@ export default function FocusPage() {
                 <p className="text-xs text-muted">sessions completed</p>
               </div>
               <div className="rounded-xl bg-surface p-4">
-                <p className="font-display text-3xl font-bold tracking-[-0.03em] text-fg tabular-nums">{completed * sessionMin}</p>
+                <p className="font-display text-3xl font-bold tracking-[-0.03em] text-fg tabular-nums">{focusedMin}</p>
                 <p className="text-xs text-muted">minutes focused</p>
               </div>
             </div>

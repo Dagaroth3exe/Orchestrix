@@ -14,6 +14,7 @@ import {
   Sun,
   type LucideIcon,
 } from "lucide-react";
+import CommandBar from "@/app/components/CommandBar";
 import { Btn, LoadingState, PageHeader, priorityStyles } from "@/app/components/kit";
 import { db } from "@/lib/db";
 import { cached, dataVersion, remember } from "@/lib/listCache";
@@ -161,6 +162,20 @@ export default function HomePage() {
       />
 
       <div className="flex-1 space-y-4 overflow-y-auto p-5 md:p-8">
+        <CommandBar
+          onCreated={(r) => {
+            setTasks((p) => [...r.tasks, ...p]);
+            setNotes((p) => [...r.notes, ...p].slice(0, 4));
+            setNoteCount((c) => c + r.notes.length);
+          }}
+          onUndone={(r) => {
+            const gone = new Set([...r.tasks, ...r.notes].map((x) => x.id));
+            setTasks((p) => p.filter((t) => !gone.has(t.id)));
+            setNotes((p) => p.filter((n) => !gone.has(n.id)));
+            setNoteCount((c) => c - r.notes.length);
+          }}
+        />
+
         {/* Row 1 — four equal stat tiles */}
         <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
           <Stat href="/Tasks" icon={Sun} label="Due today" value={today.filter((t) => !t.completed).length}

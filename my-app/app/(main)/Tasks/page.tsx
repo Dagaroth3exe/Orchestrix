@@ -171,8 +171,7 @@ export default function TasksPage() {
       <AiTaskComposer
         open={aiOpen}
         onClose={() => setAiOpen(false)}
-        onCreated={(rows) => {
-          const created = rows.map(rowToTask);
+        onCreated={(created) => {
           setTasks((prev) => [...created, ...prev]);
           if (created[0]) {
             setSelectedTaskId(created[0].id);

@@ -3,13 +3,14 @@
 import { useState } from "react";
 import { Sparkles, X } from "lucide-react";
 import { Btn } from "@/app/components/kit";
+import { askAgent } from "@/lib/agent";
+import type { Task } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 interface AiTaskComposerProps {
   open: boolean;
   onClose: () => void;
-  /** Raw rows as the server returned them (snake_case) — caller maps with its own dbRowToTask. */
-  onCreated: (rows: Record<string, unknown>[]) => void;
+  onCreated: (tasks: Task[]) => void;
 }
 
 const PLACEHOLDER = `e.g. "Finish the slides and email them to Sam by 5pm, review the PR before EOD, and call the printer tomorrow morning about the flyers — that one's not urgent."`;
@@ -30,26 +31,15 @@ export default function AiTaskComposer({ open, onClose, onCreated }: AiTaskCompo
     if (!text.trim() || busy) return;
     setBusy(true);
     setError("");
-    try {
-      const res = await fetch("/api/tasks/parse", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        credentials: "same-origin",
-        body: JSON.stringify({ text }),
-      });
-      const json = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        setError(json.error ?? "Couldn't parse that — please try again.");
-        return;
-      }
-      onCreated(json.tasks ?? []);
-      setText("");
-      onClose();
-    } catch {
-      setError("Couldn't reach the server. Check your connection and try again.");
-    } finally {
-      setBusy(false);
+    const { tasks, error } = await askAgent(text, "tasks");
+    setBusy(false);
+    if (error || !tasks.length) {
+      setError(error ?? "Couldn't find any tasks in that. Try being more specific.");
+      return;
     }
+    onCreated(tasks);
+    setText("");
+    onClose();
   };
 
   return (
