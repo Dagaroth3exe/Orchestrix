@@ -12,13 +12,16 @@
 
 import {
   createUserWithEmailAndPassword,
+  getRedirectResult,
   GoogleAuthProvider,
   OAuthProvider,
   onIdTokenChanged,
   signInWithEmailAndPassword,
   signInWithPopup,
+  signInWithRedirect,
   signOut as firebaseSignOut,
   updateProfile,
+  type AuthProvider,
   type User as FirebaseUser,
 } from "firebase/auth";
 import { auth as firebaseAuth } from "@/lib/firebase/client";
@@ -93,6 +96,33 @@ function waitForFirebaseUser(): Promise<FirebaseUser | null> {
   });
 }
 
+/**
+ * Popup sign-in is blocked by browsers more often than it should be (strict
+ * popup blockers, and especially installed/standalone PWAs — Safari on iOS
+ * barely supports popups once the app is added to the Home Screen). Fall
+ * back to a full-page redirect, which always works; completeRedirectSignIn()
+ * picks the result back up after Firebase sends the user back here.
+ */
+async function signInWithOAuth(provider: AuthProvider) {
+  try {
+    const { user } = await signInWithPopup(firebaseAuth, provider);
+    await syncSessionCookie(user, true);
+    const session = toDbSession(user);
+    sessionCache = { at: Date.now(), value: session };
+    return { data: { session }, error: null };
+  } catch (err) {
+    const code = (err as { code?: string } | null)?.code;
+    if (code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request") {
+      return { data: { session: null }, error: null }; // user backed out — not a real error
+    }
+    if (code === "auth/popup-blocked" || code === "auth/operation-not-supported-in-this-environment") {
+      await signInWithRedirect(firebaseAuth, provider); // navigates away; completeRedirectSignIn() finishes this on return
+      return { data: { session: null }, error: null };
+    }
+    return { data: { session: null }, error: { message: friendlyAuthError(err) } };
+  }
+}
+
 // keep the server's httpOnly cookie in step whenever Firebase silently refreshes the ID token
 if (typeof window !== "undefined") {
   onIdTokenChanged(firebaseAuth, (user) => {
@@ -140,36 +170,26 @@ const auth = {
   },
 
   async signInWithGoogle() {
-    try {
-      const { user } = await signInWithPopup(firebaseAuth, new GoogleAuthProvider());
-      await syncSessionCookie(user, true);
-      const session = toDbSession(user);
-      sessionCache = { at: Date.now(), value: session };
-      return { data: { session }, error: null };
-    } catch (err) {
-      const code = (err as { code?: string } | null)?.code;
-      if (code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request") {
-        return { data: { session: null }, error: null }; // user backed out — not a real error
-      }
-      return { data: { session: null }, error: { message: friendlyAuthError(err) } };
-    }
+    return signInWithOAuth(new GoogleAuthProvider());
   },
 
   async signInWithApple() {
+    const provider = new OAuthProvider("apple.com");
+    provider.addScope("email");
+    provider.addScope("name");
+    return signInWithOAuth(provider);
+  },
+
+  /** Call once on app load (e.g. the Login page) to finish a sign-in that fell back to a redirect. */
+  async completeRedirectSignIn(): Promise<{ data: { session: DbSession | null }; error: Err }> {
     try {
-      const provider = new OAuthProvider("apple.com");
-      provider.addScope("email");
-      provider.addScope("name");
-      const { user } = await signInWithPopup(firebaseAuth, provider);
-      await syncSessionCookie(user, true);
-      const session = toDbSession(user);
+      const result = await getRedirectResult(firebaseAuth);
+      if (!result) return { data: { session: null }, error: null }; // no redirect was pending
+      await syncSessionCookie(result.user, true);
+      const session = toDbSession(result.user);
       sessionCache = { at: Date.now(), value: session };
       return { data: { session }, error: null };
     } catch (err) {
-      const code = (err as { code?: string } | null)?.code;
-      if (code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request") {
-        return { data: { session: null }, error: null }; // user backed out — not a real error
-      }
       return { data: { session: null }, error: { message: friendlyAuthError(err) } };
     }
   },

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowRight } from "lucide-react";
@@ -20,6 +20,25 @@ export function LoginForm({ className }: { className?: string }) {
   const [info, setInfo] = useState("");
   const [busy, setBusy] = useState(false);
   const [oauthBusy, setOauthBusy] = useState<"google" | "apple" | null>(null);
+  const [resumingRedirect, setResumingRedirect] = useState(true);
+
+  // picks back up a Google/Apple sign-in that had to fall back to a full-page redirect
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      const { data, error } = await db.auth.completeRedirectSignIn();
+      if (cancelled) return;
+      if (error) setError(error.message);
+      if (data.session) {
+        router.replace("/dashboard");
+        router.refresh();
+        return;
+      }
+      setResumingRedirect(false);
+    })();
+    return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const switchMode = (m: Mode) => {
     setMode(m);
@@ -75,6 +94,14 @@ export function LoginForm({ className }: { className?: string }) {
   }
 
   const field = cn(inputClass, "h-12");
+
+  if (resumingRedirect) {
+    return (
+      <div className={cn("grid h-64 place-items-center rounded-3xl border border-line bg-surface shadow-lift", className)}>
+        <p className="text-sm text-muted">One moment…</p>
+      </div>
+    );
+  }
 
   return (
     <div className={cn("rounded-3xl border border-line bg-surface p-6 shadow-lift md:p-8", className)}>
