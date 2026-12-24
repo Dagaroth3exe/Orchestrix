@@ -1,13 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
-import { SESSION_COOKIE, verifySession } from "@/lib/sessionToken";
+import { SESSION_COOKIE } from "@/lib/session-cookie";
 
-/** App pages require a valid, signed session cookie; anyone else goes to the sign-in page. */
+/**
+ * Runs on the Edge, so it can only check whether the session cookie is
+ * present — verifying it needs firebase-admin (Node-only). The authoritative
+ * check happens server-side in app/(main)/layout.tsx via currentUser().
+ */
 export async function proxy(req: NextRequest) {
-  const user = await verifySession(req.cookies.get(SESSION_COOKIE)?.value);
-  if (!user) {
-    const res = NextResponse.redirect(new URL("/Login", req.url));
-    if (req.cookies.has(SESSION_COOKIE)) res.cookies.delete(SESSION_COOKIE); // expired or tampered
-    return res;
+  if (!req.cookies.has(SESSION_COOKIE)) {
+    return NextResponse.redirect(new URL("/Login", req.url));
   }
   return NextResponse.next();
 }

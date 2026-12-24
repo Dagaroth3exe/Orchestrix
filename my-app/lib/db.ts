@@ -3,11 +3,25 @@
 /**
  * Browser-side data & auth client for Orchestrix.
  *
- * Talks to the app's own API (MongoDB on the server). Same call shape the
- * pages already use — `db.auth.*` and `db.from("notes").select()…` — but every
- * request is authorised by the httpOnly session cookie, and the server scopes
- * all data to the signed-in user.
+ * Auth runs against Firebase (client SDK); every successful sign-in/sign-up
+ * hands the ID token to /api/auth/session, which mints the httpOnly session
+ * cookie that the rest of the app (proxy.ts, API routes) actually trusts.
+ * Data talks to the app's own API — `db.from("notes").select()…` — which is
+ * authorised by that cookie and backed by Supabase on the server.
  */
+
+import {
+  createUserWithEmailAndPassword,
+  GoogleAuthProvider,
+  OAuthProvider,
+  onIdTokenChanged,
+  signInWithEmailAndPassword,
+  signInWithPopup,
+  signOut as firebaseSignOut,
+  updateProfile,
+  type User as FirebaseUser,
+} from "firebase/auth";
+import { auth as firebaseAuth } from "@/lib/firebase/client";
 
 export type DbUser = { id: string; email: string; user_metadata: { full_name: string; name?: string } };
 export type DbSession = { user: DbUser };
@@ -21,10 +35,6 @@ type Result = { data: (Row[] & Row) | null; error: Err; count: number | null };
 let sessionCache: { at: number; value: DbSession | null } | null = null;
 const SESSION_TTL = 15_000;
 
-function toSession(u: { id: string; email: string; name: string } | null): DbSession | null {
-  return u ? { user: { id: u.id, email: u.email, user_metadata: { full_name: u.name } } } : null;
-}
-
 async function post(url: string, body: unknown) {
   const res = await fetch(url, {
     method: "POST",
@@ -36,13 +46,66 @@ async function post(url: string, body: unknown) {
   return { res, json };
 }
 
+/** Maps Firebase's error codes to the same friendly copy the old bcrypt backend used. */
+function friendlyAuthError(err: unknown): string {
+  const code = (err as { code?: string } | null)?.code ?? "";
+  switch (code) {
+    case "auth/invalid-email":
+      return "Please enter a valid email address.";
+    case "auth/user-not-found":
+    case "auth/wrong-password":
+    case "auth/invalid-credential":
+      return "Incorrect email or password.";
+    case "auth/email-already-in-use":
+      return "An account with this email already exists.";
+    case "auth/weak-password":
+      return "Password must be at least 8 characters.";
+    case "auth/too-many-requests":
+      return "Too many attempts. Please wait a few minutes and try again.";
+    case "auth/network-request-failed":
+      return "Couldn't reach the server. Check your connection and try again.";
+    case "auth/account-exists-with-different-credential":
+      return "An account already exists with this email using a different sign-in method.";
+    case "auth/unauthorized-domain":
+      return "This domain isn't authorized for sign-in yet.";
+    default:
+      return err instanceof Error ? err.message : "Something went wrong. Please try again.";
+  }
+}
+
+function toDbSession(user: FirebaseUser): DbSession {
+  return { user: { id: user.uid, email: user.email ?? "", user_metadata: { full_name: user.displayName ?? "" } } };
+}
+
+/** Hands the ID token to the server, which mints the httpOnly session cookie proxy.ts/API routes trust. */
+async function syncSessionCookie(user: FirebaseUser, forceRefresh = false) {
+  const idToken = await user.getIdToken(forceRefresh);
+  const { res, json } = await post("/api/auth/session", { idToken });
+  if (!res.ok) throw new Error(json.error ?? "Couldn't start session");
+}
+
+function waitForFirebaseUser(): Promise<FirebaseUser | null> {
+  return new Promise((resolve) => {
+    const unsubscribe = onIdTokenChanged(firebaseAuth, (user) => {
+      unsubscribe();
+      resolve(user);
+    });
+  });
+}
+
+// keep the server's httpOnly cookie in step whenever Firebase silently refreshes the ID token
+if (typeof window !== "undefined") {
+  onIdTokenChanged(firebaseAuth, (user) => {
+    if (user) syncSessionCookie(user).catch(() => {});
+  });
+}
+
 const auth = {
   async getSession(): Promise<{ data: { session: DbSession | null }; error: Err }> {
     if (sessionCache && Date.now() - sessionCache.at < SESSION_TTL) return { data: { session: sessionCache.value }, error: null };
     try {
-      const res = await fetch("/api/auth/session", { credentials: "same-origin", cache: "no-store" });
-      const json = await res.json();
-      const value = toSession(json.user ?? null);
+      const user = await waitForFirebaseUser();
+      const value = user ? toDbSession(user) : null;
       sessionCache = { at: Date.now(), value };
       return { data: { session: value }, error: null };
     } catch {
@@ -51,22 +114,68 @@ const auth = {
   },
 
   async signInWithPassword({ email, password }: { email: string; password: string }) {
-    const { res, json } = await post("/api/auth/login", { email, password });
-    if (!res.ok) return { data: { session: null }, error: { message: json.error ?? "Sign-in failed" } };
-    const session = toSession(json.user);
-    sessionCache = { at: Date.now(), value: session };
-    return { data: { session }, error: null };
+    try {
+      const { user } = await signInWithEmailAndPassword(firebaseAuth, email, password);
+      await syncSessionCookie(user);
+      const session = toDbSession(user);
+      sessionCache = { at: Date.now(), value: session };
+      return { data: { session }, error: null };
+    } catch (err) {
+      return { data: { session: null }, error: { message: friendlyAuthError(err) } };
+    }
   },
 
   async signUp({ email, password, options }: { email: string; password: string; options?: { data?: { full_name?: string } } }) {
-    const { res, json } = await post("/api/auth/register", { email, password, name: options?.data?.full_name ?? "" });
-    if (!res.ok) return { data: { session: null }, error: { message: json.error ?? "Sign-up failed" } };
-    const session = toSession(json.user);
-    sessionCache = { at: Date.now(), value: session };
-    return { data: { session }, error: null };
+    try {
+      const { user } = await createUserWithEmailAndPassword(firebaseAuth, email, password);
+      const fullName = options?.data?.full_name ?? "";
+      if (fullName) await updateProfile(user, { displayName: fullName });
+      await syncSessionCookie(user, true);
+      const session = toDbSession(user);
+      sessionCache = { at: Date.now(), value: session };
+      return { data: { session }, error: null };
+    } catch (err) {
+      return { data: { session: null }, error: { message: friendlyAuthError(err) } };
+    }
+  },
+
+  async signInWithGoogle() {
+    try {
+      const { user } = await signInWithPopup(firebaseAuth, new GoogleAuthProvider());
+      await syncSessionCookie(user, true);
+      const session = toDbSession(user);
+      sessionCache = { at: Date.now(), value: session };
+      return { data: { session }, error: null };
+    } catch (err) {
+      const code = (err as { code?: string } | null)?.code;
+      if (code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request") {
+        return { data: { session: null }, error: null }; // user backed out — not a real error
+      }
+      return { data: { session: null }, error: { message: friendlyAuthError(err) } };
+    }
+  },
+
+  async signInWithApple() {
+    try {
+      const provider = new OAuthProvider("apple.com");
+      provider.addScope("email");
+      provider.addScope("name");
+      const { user } = await signInWithPopup(firebaseAuth, provider);
+      await syncSessionCookie(user, true);
+      const session = toDbSession(user);
+      sessionCache = { at: Date.now(), value: session };
+      return { data: { session }, error: null };
+    } catch (err) {
+      const code = (err as { code?: string } | null)?.code;
+      if (code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request") {
+        return { data: { session: null }, error: null }; // user backed out — not a real error
+      }
+      return { data: { session: null }, error: { message: friendlyAuthError(err) } };
+    }
   },
 
   async signOut() {
+    await firebaseSignOut(firebaseAuth).catch(() => {});
     await post("/api/auth/logout", {});
     sessionCache = { at: Date.now(), value: null };
     return { error: null };

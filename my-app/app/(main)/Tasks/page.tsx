@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Plus } from "lucide-react";
+import { Plus, Sparkles } from "lucide-react";
+import AiTaskComposer from "@/app/components/AiTaskComposer";
 import TasksList from "@/app/components/TasksList";
 import TasksDetail from "@/app/components/TasksDetail";
 import { Btn, ErrorBanner, LoadingState, PageHeader } from "@/app/components/kit";
@@ -10,13 +11,14 @@ import { db } from "@/lib/db";
 import type { Priority, Task } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
-function dbRowToTask(row: Record<string, string | boolean>): Task {
+function dbRowToTask(row: Record<string, string | boolean | null>): Task {
   return {
     id: row.id as string,
     title: row.title as string,
     description: row.description as string,
     priority: row.priority as Priority,
     dueDate: row.due_date as string,
+    dueTime: (row.due_time as string | null) ?? undefined,
     completed: row.completed as boolean,
   };
 }
@@ -33,6 +35,7 @@ export default function TasksPage() {
   const [isAdding, setIsAdding] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [dbError, setDbError] = useState<string | null>(null);
+  const [aiOpen, setAiOpen] = useState(false);
 
   useEffect(() => {
     async function init() {
@@ -123,6 +126,7 @@ export default function TasksPage() {
         description: updated.description,
         priority: updated.priority,
         due_date: updated.dueDate,
+        due_time: updated.dueTime ?? null,
       })
       .eq("id", updated.id);
 
@@ -155,13 +159,30 @@ export default function TasksPage() {
         title="Tasks"
         description={`${openCount} open · ${tasks.length - openCount} completed`}
         actions={
-          <Btn variant="primary" onClick={handleAddTask} disabled={isAdding}>
-            <Plus /> {isAdding ? "Creating…" : "New task"}
-          </Btn>
+          <>
+            <Btn variant="soft" onClick={() => setAiOpen(true)}>
+              <Sparkles /> Add with AI
+            </Btn>
+            <Btn variant="primary" onClick={handleAddTask} disabled={isAdding}>
+              <Plus /> {isAdding ? "Creating…" : "New task"}
+            </Btn>
+          </>
         }
         className={cn(showDetailMobile && "max-md:hidden")}
       />
       {dbError && <ErrorBanner message={dbError} onClose={() => setDbError(null)} />}
+      <AiTaskComposer
+        open={aiOpen}
+        onClose={() => setAiOpen(false)}
+        onCreated={(rows) => {
+          const created = rows.map((r) => dbRowToTask(r as Record<string, string | boolean | null>));
+          setTasks((prev) => [...created, ...prev]);
+          if (created[0]) {
+            setSelectedTaskId(created[0].id);
+            setShowDetailMobile(true);
+          }
+        }}
+      />
 
       <div className="flex min-h-0 flex-1">
         <div className={cn("w-full shrink-0 border-line md:w-80 md:border-r", showDetailMobile && "max-md:hidden")}>

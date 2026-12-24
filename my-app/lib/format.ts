@@ -40,6 +40,15 @@ export function formatDue(raw: string): string {
   return `Due ${d.toLocaleDateString("en-US", { month: "short", day: "numeric" })}`;
 }
 
+/** "14:30" -> "2:30 PM". Returns "" for anything not matching HH:MM. */
+export function formatTime(raw: string | undefined | null): string {
+  if (!raw || !/^\d{2}:\d{2}$/.test(raw)) return "";
+  const [h, m] = raw.split(":").map(Number);
+  const d = new Date();
+  d.setHours(h, m, 0, 0);
+  return d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+}
+
 export function greeting(date = new Date()): string {
   const h = date.getHours();
   if (h < 5) return "Working late";

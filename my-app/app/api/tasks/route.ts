@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { Types } from "mongoose";
-import { connectDB } from "@/lib/server/mongo";
-import { User, Task } from "@/lib/server/models";
+import { adminAuth } from "@/lib/firebase/admin";
+import { supabaseAdmin } from "@/lib/server/supabase";
 
 /** n8n webhook: requires the x-api-key header to match N8N_API_KEY. */
 export async function POST(req: NextRequest) {
@@ -15,21 +14,22 @@ export async function POST(req: NextRequest) {
   if (!user_id || !title) {
     return NextResponse.json({ error: "Missing required fields: user_id, title" }, { status: 400 });
   }
-  if (!Types.ObjectId.isValid(String(user_id))) {
-    return NextResponse.json({ error: "Invalid user_id" }, { status: 400 });
-  }
 
   try {
-    await connectDB();
-    if (!(await User.exists({ _id: user_id }))) {
-      return NextResponse.json({ error: "Unknown user_id" }, { status: 404 });
-    }
-    const created = await Task.create({ user_id, title, description: description ?? "", priority: priority ?? "medium", due_date: due_date ?? null, completed: false });
-    return NextResponse.json({ task: created.toJSON() }, { status: 201 });
-  } catch (err) {
-    const e = err as { name?: string; message?: string };
-    if (e.name === "ValidationError") return NextResponse.json({ error: e.message }, { status: 400 });
-    console.error("[api/tasks]", err);
-    return NextResponse.json({ error: "Database error" }, { status: 500 });
+    await adminAuth().getUser(String(user_id));
+  } catch {
+    return NextResponse.json({ error: "Unknown user_id" }, { status: 404 });
   }
+
+  const { data, error } = await supabaseAdmin()
+    .from("tasks")
+    .insert({ user_id, title, description: description ?? "", priority: priority ?? "medium", due_date: due_date ?? null, completed: false })
+    .select()
+    .single();
+
+  if (error) {
+    console.error("[api/tasks]", error);
+    return NextResponse.json({ error: error.message }, { status: 400 });
+  }
+  return NextResponse.json({ task: data }, { status: 201 });
 }

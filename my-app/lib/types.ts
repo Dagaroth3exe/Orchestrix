@@ -14,6 +14,7 @@ export interface Task {
   description: string;
   priority: Priority;
   dueDate: string;
+  dueTime?: string; // "HH:MM", 24h, optional
   completed: boolean;
 }
 

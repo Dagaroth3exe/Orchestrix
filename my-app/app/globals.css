@@ -199,6 +199,15 @@ body {
   color: var(--fg);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
+  /* feel like an installed app, not a browser tab: no tap-flash, no double-tap zoom delay */
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+/* no iOS long-press callout (save image/copy) on nav chrome, only on real content */
+a,
+button {
+  -webkit-touch-callout: none;
 }
 
 /* dotted stage texture */

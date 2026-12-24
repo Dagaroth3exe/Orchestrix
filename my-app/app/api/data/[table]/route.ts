@@ -1,14 +1,34 @@
 import { NextRequest, NextResponse } from "next/server";
-import { Types } from "mongoose";
-import { connectDB } from "@/lib/server/mongo";
-import { TABLES, type TableName } from "@/lib/server/models";
+import { supabaseAdmin } from "@/lib/server/supabase";
 import { currentUser } from "@/lib/server/session";
 
 /**
  * One data endpoint for notes, tasks and alerts. Every query is forced to the
- * signed-in user's documents; only whitelisted fields can be filtered,
- * sorted or written.
+ * signed-in user's rows; only whitelisted fields can be filtered, sorted or
+ * written. Uses the Supabase service-role key, so Postgres RLS is bypassed —
+ * this route is the only thing allowed to read or write these tables.
  */
+
+const TABLES = {
+  notes: {
+    filterable: ["id", "title"],
+    sortable: ["updated_at", "created_at", "title"],
+    writable: ["title", "preview", "content", "updated_at"],
+  },
+  tasks: {
+    filterable: ["id", "completed", "priority", "due_date"],
+    sortable: ["created_at", "due_date", "title"],
+    writable: ["title", "description", "priority", "due_date", "due_time", "completed"],
+  },
+  alerts: {
+    filterable: ["id", "read", "type"],
+    sortable: ["created_at", "timestamp"],
+    writable: ["read"],
+  },
+} as const;
+type TableName = keyof typeof TABLES;
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 type Filter = { col: string; op: "eq" | "in"; value: unknown };
 type Query = {
@@ -41,64 +61,66 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ table: str
   const q = (await req.json().catch(() => null)) as Query | null;
   if (!q || !["select", "insert", "update", "delete"].includes(q.op)) return fail("Bad request", 400);
 
-  // build the filter — always scoped to this user
-  const where: Record<string, unknown> = { user_id: new Types.ObjectId(user.id) };
+  // every filter must be whitelisted; ownership comes from the session, not the client
+  const filters: { col: string; op: "eq" | "in"; value: unknown }[] = [];
   for (const f of q.filters ?? []) {
-    if (f.col === "user_id") continue; // ignored: ownership comes from the session
+    if (f.col === "user_id") continue;
     if (!(spec.filterable as readonly string[]).includes(f.col)) return fail(`Can't filter on ${f.col}`, 400);
-    const key = f.col === "id" ? "_id" : f.col;
     if (f.col === "id") {
       const ids = (f.op === "in" ? (f.value as unknown[]) : [f.value]).map(String);
-      if (!ids.every((v) => Types.ObjectId.isValid(v))) return fail("Invalid id", 400);
-      where._id = f.op === "in" ? { $in: ids.map((v) => new Types.ObjectId(v)) } : new Types.ObjectId(ids[0]);
-    } else {
-      where[key] = f.op === "in" ? { $in: f.value as unknown[] } : f.value;
+      if (!ids.every((v) => UUID.test(v))) return fail("Invalid id", 400);
     }
+    filters.push(f);
   }
 
-  try {
-    await connectDB();
-    const M = spec.model;
+  const db = supabaseAdmin();
 
+  try {
     if (q.op === "select") {
-      const count = q.count ? await M.countDocuments(where) : null;
-      if (q.head) return NextResponse.json({ data: null, error: null, count });
-      let cursor = M.find(where);
+      let query = db.from(table).select("*", { count: q.count ? "exact" : undefined, head: q.head }).eq("user_id", user.id);
+      for (const f of filters) query = f.op === "in" ? query.in(f.col, f.value as unknown[]) : query.eq(f.col, f.value);
       if (q.order) {
         if (!(spec.sortable as readonly string[]).includes(q.order.col)) return fail(`Can't sort on ${q.order.col}`, 400);
-        cursor = cursor.sort({ [q.order.col]: q.order.asc ? 1 : -1 });
+        query = query.order(q.order.col, { ascending: q.order.asc });
+      }
+      if (q.head) {
+        const { count, error } = await query;
+        if (error) throw error;
+        return NextResponse.json({ data: null, error: null, count });
       }
       const lim = q.single ? 1 : Math.min(Math.max(1, Number(q.limit) || 500), 500);
-      const docs = (await cursor.limit(lim)).map((d) => d.toJSON());
-      if (q.single) {
-        return docs[0]
-          ? NextResponse.json({ data: docs[0], error: null, count })
-          : fail("Not found", 404);
-      }
-      return NextResponse.json({ data: docs, error: null, count });
+      const { data, error, count } = await query.limit(lim);
+      if (error) throw error;
+      if (q.single) return data?.[0] ? NextResponse.json({ data: data[0], error: null, count }) : fail("Not found", 404);
+      return NextResponse.json({ data, error: null, count });
     }
 
     if (q.op === "insert") {
-      const doc = await M.create({ ...pick(q.payload, spec.writable), user_id: where.user_id });
-      const json = doc.toJSON();
-      return NextResponse.json({ data: q.single ? json : [json], error: null, count: null }, { status: 201 });
+      const row = { ...pick(q.payload, spec.writable), user_id: user.id };
+      const { data, error } = await db.from(table).insert(row).select();
+      if (error) throw error;
+      return NextResponse.json({ data: q.single ? data?.[0] ?? null : data, error: null, count: null }, { status: 201 });
     }
 
     if (q.op === "update") {
       const set = pick(q.payload, spec.writable);
       if (!Object.keys(set).length) return fail("Nothing to update", 400);
-      await M.updateMany(where, { $set: set }, { runValidators: true });
-      const docs = (await M.find(where).limit(500)).map((d) => d.toJSON());
-      return NextResponse.json({ data: q.single ? docs[0] ?? null : docs, error: null, count: null });
+      let query = db.from(table).update(set).eq("user_id", user.id);
+      for (const f of filters) query = f.op === "in" ? query.in(f.col, f.value as unknown[]) : query.eq(f.col, f.value);
+      const { data, error } = await query.select();
+      if (error) throw error;
+      return NextResponse.json({ data: q.single ? data?.[0] ?? null : data, error: null, count: null });
     }
 
     // delete
-    await M.deleteMany(where);
+    let query = db.from(table).delete().eq("user_id", user.id);
+    for (const f of filters) query = f.op === "in" ? query.in(f.col, f.value as unknown[]) : query.eq(f.col, f.value);
+    const { error } = await query;
+    if (error) throw error;
     return NextResponse.json({ data: null, error: null, count: null });
   } catch (err) {
-    const e = err as { name?: string; message?: string };
-    if (e.name === "ValidationError" || e.name === "CastError") return fail(e.message ?? "Invalid data", 400);
+    const e = err as { message?: string };
     console.error(`[data/${table}]`, err);
-    return fail("Database error", 500);
+    return fail(e.message ?? "Database error", 500);
   }
 }

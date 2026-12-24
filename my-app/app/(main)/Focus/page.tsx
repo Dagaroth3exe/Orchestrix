@@ -2,8 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import Link from "next/link";
-import { ArrowRight, Disc3, Pause, Play, RotateCcw } from "lucide-react";
+import { Pause, Play, RotateCcw } from "lucide-react";
 import { Btn, PageHeader } from "@/app/components/kit";
 import { cn } from "@/lib/utils";
 
@@ -200,20 +199,6 @@ export default function FocusPage() {
               ))}
             </div>
           </div>
-
-          <Link
-            href="/Records"
-            className="group flex items-center gap-4 rounded-2xl bg-butter p-5 text-butter-fg transition-transform hover:-translate-y-0.5"
-          >
-            <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-black/15">
-              <Disc3 className="size-5" />
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="block text-sm font-semibold">{isBreak ? "On a break? Put on a record" : "Need a breather?"}</span>
-              <span className="block text-xs opacity-80">Spin a Hans Zimmer record in the Listening Room.</span>
-            </span>
-            <ArrowRight className="size-5 shrink-0 transition-transform group-hover:translate-x-1" />
-          </Link>
         </div>
       </div>
     </div>

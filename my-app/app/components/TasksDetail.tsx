@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { ArrowLeft, Calendar, Check, CheckCircle2, Circle, ListTodo, Pencil, Trash2 } from "lucide-react";
 import { Btn, EmptyState, PriorityChip, inputClass, priorityStyles } from "@/app/components/kit";
-import { daysUntil, formatDue } from "@/lib/format";
+import { daysUntil, formatDue, formatTime } from "@/lib/format";
 import type { Priority, Task } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -35,6 +35,7 @@ export default function TasksDetail({
   const [description, setDescription] = useState(task?.description ?? "");
   const [priority, setPriority] = useState<Priority>(task?.priority ?? "medium");
   const [dueDate, setDueDate] = useState(task?.dueDate ?? "");
+  const [dueTime, setDueTime] = useState(task?.dueTime ?? "");
 
   if (!task) {
     return <EmptyState icon={ListTodo} title="Select a task" hint="Pick a task from the list, or add a new one." className="h-full" />;
@@ -45,10 +46,11 @@ export default function TasksDetail({
     setDescription(task.description);
     setPriority(task.priority);
     setDueDate(task.dueDate);
+    setDueTime(task.dueTime ?? "");
   };
 
   const handleSave = () =>
-    onSave({ ...task, title: title.trim() || "Untitled task", description, priority, dueDate });
+    onSave({ ...task, title: title.trim() || "Untitled task", description, priority, dueDate, dueTime: dueTime || undefined });
 
   const onKeyDown = (e: React.KeyboardEvent) => {
     if ((e.metaKey || e.ctrlKey) && e.key === "s") { e.preventDefault(); handleSave(); }
@@ -123,6 +125,10 @@ export default function TasksDetail({
                   <span className="mb-2 block text-xs font-medium text-muted">Due date</span>
                   <input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} className={cn(inputClass, "h-10")} />
                 </label>
+                <label className="block">
+                  <span className="mb-2 block text-xs font-medium text-muted">Due time (optional)</span>
+                  <input type="time" value={dueTime} onChange={(e) => setDueTime(e.target.value)} className={cn(inputClass, "h-10")} />
+                </label>
               </div>
 
               <label className="block">
@@ -157,6 +163,7 @@ export default function TasksDetail({
                 >
                   <Calendar className="size-3.5" />
                   {formatDue(task.dueDate)}
+                  {formatTime(task.dueTime) && ` · ${formatTime(task.dueTime)}`}
                 </span>
                 {task.completed && (
                   <span className="inline-flex items-center gap-1.5 rounded-full bg-success-soft px-2.5 py-0.5 text-xs font-medium text-success">

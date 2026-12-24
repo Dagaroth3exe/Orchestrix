@@ -1,6 +1,6 @@
 import { CheckCircle2, Circle, ListTodo } from "lucide-react";
 import { Btn, EmptyState, SearchInput, priorityStyles } from "@/app/components/kit";
-import { daysUntil, formatDue } from "@/lib/format";
+import { daysUntil, formatDue, formatTime } from "@/lib/format";
 import type { Priority, Task } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -67,6 +67,7 @@ export default function TasksList({
             </div>
             <p className={cn("mt-0.5 text-xs", overdue ? "text-danger" : "text-muted")}>
               {task.completed ? "Completed" : formatDue(task.dueDate)}
+              {!task.completed && formatTime(task.dueTime) && ` · ${formatTime(task.dueTime)}`}
             </p>
           </button>
           <span className="mt-0.5 flex w-16 shrink-0 items-center justify-end gap-1.5 text-xs text-muted">
