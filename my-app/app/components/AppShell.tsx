@@ -554,9 +554,9 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         <main className="relative min-h-0 flex-1 overflow-hidden bg-surface/[0.9]">
           <motion.div
             key={pathname}
-            initial={{ opacity: 0, y: 10, filter: "blur(6px)" }}
-            animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-            transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1] }}
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
             className="h-full"
           >
             {children}

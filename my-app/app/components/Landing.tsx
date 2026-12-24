@@ -6,6 +6,7 @@ import { motion } from "framer-motion";
 import { ArrowRight, BookOpen, CheckSquare, Moon, Sun, Timer, type LucideIcon } from "lucide-react";
 import { LoginForm } from "@/components/login-form";
 import { Wordmark } from "@/app/components/AppShell";
+import ScoreBackground from "@/app/components/ScoreBackground";
 import { useDarkMode } from "@/app/context/DarkMode";
 import { db } from "@/lib/db";
 import { cn } from "@/lib/utils";
@@ -46,7 +47,9 @@ export default function Landing() {
   }, []);
 
   return (
-    <div className="flex h-dvh flex-col">
+    <div className="relative h-dvh w-full overflow-hidden">
+      <ScoreBackground />
+      <div className="relative z-10 flex h-dvh flex-col">
       {/* Top bar — same edge-to-edge bar as the app */}
       <header className="flex h-16 shrink-0 items-center justify-between border-b border-line bg-surface/80 px-4 backdrop-blur-xl md:px-6">
         <Wordmark />
@@ -145,6 +148,7 @@ export default function Landing() {
 
         </div>
       </main>
+      </div>
     </div>
   );
 }

@@ -1,7 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Cormorant_Garamond, Inter, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
-import ScoreBackground from "./components/ScoreBackground";
 import { DarkModeProvider, themeInitScript } from "./context/DarkMode";
 
 const inter = Inter({
@@ -83,12 +82,7 @@ export default function RootLayout({
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
       </head>
       <body className={`${inter.variable} ${cormorant.variable} ${mono.variable} font-sans antialiased`}>
-        <DarkModeProvider>
-          <div className="relative h-dvh w-full overflow-hidden">
-            <ScoreBackground />
-            <div className="relative z-10 h-full">{children}</div>
-          </div>
-        </DarkModeProvider>
+        <DarkModeProvider>{children}</DarkModeProvider>
       </body>
     </html>
   );
