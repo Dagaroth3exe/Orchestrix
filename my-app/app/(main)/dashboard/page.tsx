@@ -16,6 +16,8 @@ import {
 } from "lucide-react";
 import { Btn, LoadingState, PageHeader, priorityStyles } from "@/app/components/kit";
 import { db } from "@/lib/db";
+import { cached, dataVersion, remember } from "@/lib/listCache";
+import { warmLists } from "@/lib/lists";
 import { daysUntil, formatRelative, greeting } from "@/lib/format";
 import type { Task } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -33,16 +35,17 @@ type NoteRow = { id: string; title: string; preview: string; updatedAt: string }
 
 export default function HomePage() {
   const router = useRouter();
-  const [loading, setLoading] = useState(true);
-  const [uid, setUid] = useState("");
-  const [name, setName] = useState("");
-  const [tasks, setTasks] = useState<Task[]>([]);
-  const [notes, setNotes] = useState<NoteRow[]>([]);
-  const [noteCount, setNoteCount] = useState(0);
-  const [unread, setUnread] = useState(0);
+  const [loading, setLoading] = useState(() => !cached("home"));
+  const [uid, setUid] = useState(() => cached("home")?.uid ?? "");
+  const [name, setName] = useState(() => cached("home")?.name ?? "");
+  const [tasks, setTasks] = useState<Task[]>(() => cached("home")?.tasks ?? []);
+  const [notes, setNotes] = useState<NoteRow[]>(() => cached("home")?.notes ?? []);
+  const [noteCount, setNoteCount] = useState(() => cached("home")?.noteCount ?? 0);
+  const [unread, setUnread] = useState(() => cached("home")?.unread ?? 0);
   const [selectedDay, setSelectedDay] = useState(1); // index into the 7-day strip (0 = today)
 
   useEffect(() => {
+    let active = true;
     (async () => {
       const { data: { session } } = await db.auth.getSession();
       if (!session) { router.push("/Login"); return; }
@@ -51,6 +54,7 @@ export default function HomePage() {
       const meta = session.user.user_metadata ?? {};
       setName((meta.full_name ?? meta.name ?? "").split(" ")[0]);
 
+      const started = dataVersion();
       const [t, n, a] = await Promise.all([
         db.from("tasks").select("id, title, description, priority, due_date, completed").eq("user_id", id),
         db
@@ -61,6 +65,9 @@ export default function HomePage() {
           .limit(4),
         db.from("alerts").select("id", { count: "exact", head: true }).eq("user_id", id).eq("read", false),
       ]);
+      if (!active) return;
+      warmLists();
+      if ((t.error || n.error || a.error || started !== dataVersion()) && cached("home")) return;
       setTasks(
         (t.data ?? []).map((r) => ({
           id: r.id, title: r.title, description: r.description ?? "", priority: r.priority, dueDate: r.due_date, completed: r.completed,
@@ -71,7 +78,12 @@ export default function HomePage() {
       setUnread(a.count ?? 0);
       setLoading(false);
     })();
+    return () => { active = false; };
   }, [router]);
+
+  useEffect(() => {
+    if (!loading) remember("home", { uid, name, tasks, notes, noteCount, unread });
+  }, [loading, uid, name, tasks, notes, noteCount, unread]);
 
   const today = useMemo(
     () =>

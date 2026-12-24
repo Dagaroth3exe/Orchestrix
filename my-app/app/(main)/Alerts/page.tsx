@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { AlertTriangle, Bell, CheckCheck, CheckCircle2, Info, X, XCircle } from "lucide-react";
 import { Btn, EmptyState, ErrorBanner, LoadingState, PageHeader } from "@/app/components/kit";
 import { db } from "@/lib/db";
+import { cached, remember } from "@/lib/listCache";
+import { loadAlerts } from "@/lib/lists";
 import { formatRelative } from "@/lib/format";
 import type { Alert } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -18,28 +20,28 @@ const TYPE = {
 
 export default function AlertsPage() {
   const router = useRouter();
-  const [alerts, setAlerts] = useState<Alert[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [alerts, setAlerts] = useState<Alert[]>(() => cached("alerts") ?? []);
+  const [loading, setLoading] = useState(() => !cached("alerts"));
   const [filter, setFilter] = useState<"all" | "unread">("all");
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    let active = true;
     async function init() {
       const { data: { session } } = await db.auth.getSession();
       if (!session) { router.push("/Login"); return; }
 
-      const { data, error } = await db
-        .from("alerts")
-        .select("*")
-        .eq("user_id", session.user.id)
-        .order("created_at", { ascending: false });
-
+      const { data, error, stale } = await loadAlerts();
+      if (!active) return;
       if (error) setError(error.message);
-      else if (data) setAlerts(data as Alert[]);
+      else if (data && !(stale && cached("alerts"))) setAlerts(data);
       setLoading(false);
     }
     init();
+    return () => { active = false; };
   }, [router]);
+
+  useEffect(() => { if (!loading) remember("alerts", alerts); }, [loading, alerts]);
 
   const handleDismiss = async (id: string) => {
     const prev = alerts;

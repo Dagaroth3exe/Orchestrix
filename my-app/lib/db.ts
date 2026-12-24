@@ -24,6 +24,7 @@ import {
   type User as FirebaseUser,
 } from "firebase/auth";
 import { auth as firebaseAuth } from "@/lib/firebase/client";
+import { clearLists, markWrite } from "@/lib/listCache";
 
 export type DbUser = { id: string; email: string; user_metadata: { full_name: string; name?: string } };
 export type DbSession = { user: DbUser };
@@ -136,6 +137,7 @@ const auth = {
 
   async signInWithPassword({ email, password }: { email: string; password: string }) {
     try {
+      clearLists();
       const { user } = await signInWithEmailAndPassword(firebaseAuth, email, password);
       await syncSessionCookie(user);
       const session = toDbSession(user);
@@ -148,6 +150,7 @@ const auth = {
 
   async signUp({ email, password, options }: { email: string; password: string; options?: { data?: { full_name?: string } } }) {
     try {
+      clearLists();
       const { user } = await createUserWithEmailAndPassword(firebaseAuth, email, password);
       const fullName = options?.data?.full_name ?? "";
       if (fullName) await updateProfile(user, { displayName: fullName });
@@ -193,6 +196,7 @@ const auth = {
   },
 
   async signOut() {
+    clearLists();
     await firebaseSignOut(firebaseAuth).catch(() => {});
     await post("/api/auth/logout", {});
     sessionCache = { at: Date.now(), value: null };
@@ -239,8 +243,11 @@ class Query implements PromiseLike<Result> {
   }
 
   private async run(): Promise<Result> {
+    const write = this.q.op !== "select";
+    if (write) markWrite();
     try {
       const { res, json } = await post(`/api/data/${this.table}`, this.q);
+      if (write) markWrite(); // also invalidates reads that began while this was in flight
       if (res.status === 401) sessionCache = { at: Date.now(), value: null };
       return {
         data: json.data ?? null,

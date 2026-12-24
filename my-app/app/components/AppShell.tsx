@@ -401,6 +401,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
               <Link
                 key={href}
                 href={href}
+                prefetch
                 title={label}
                 onMouseEnter={() => sfx.navHover(i)}
                 onClick={() => !isActive(href) && sfx.nav(i)}
@@ -526,8 +527,9 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
               <Link
                 key={href}
                 href={href}
+                prefetch
                 className={cn(
-                  "relative flex flex-1 flex-col items-center gap-0.5 rounded-2xl py-1.5 text-[10px] font-medium",
+                  "relative flex flex-1 flex-col items-center gap-0.5 rounded-2xl py-1.5 text-[10px] font-medium active:opacity-60",
                   active ? "text-accent-ink" : "text-muted"
                 )}
               >

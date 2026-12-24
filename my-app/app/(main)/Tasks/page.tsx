@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Plus, Sparkles } from "lucide-react";
 import AiTaskComposer from "@/app/components/AiTaskComposer";
@@ -8,60 +8,57 @@ import TasksList from "@/app/components/TasksList";
 import TasksDetail from "@/app/components/TasksDetail";
 import { Btn, ErrorBanner, LoadingState, PageHeader } from "@/app/components/kit";
 import { db } from "@/lib/db";
+import { cached, remember } from "@/lib/listCache";
+import { loadTasks, rowToTask } from "@/lib/lists";
 import type { Priority, Task } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
-function dbRowToTask(row: Record<string, string | boolean | null>): Task {
-  return {
-    id: row.id as string,
-    title: row.title as string,
-    description: row.description as string,
-    priority: row.priority as Priority,
-    dueDate: row.due_date as string,
-    dueTime: (row.due_time as string | null) ?? undefined,
-    completed: row.completed as boolean,
-  };
-}
-
 export default function TasksPage() {
   const router = useRouter();
-  const [tasks, setTasks] = useState<Task[]>([]);
-  const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
+  const [tasks, setTasks] = useState<Task[]>(() => cached("tasks") ?? []);
+  const [selectedTaskId, setSelectedTaskId] = useState<string | null>(() => cached("tasks")?.[0]?.id ?? null);
   const [showDetailMobile, setShowDetailMobile] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [filterPriority, setFilterPriority] = useState<"all" | Priority>("all");
   const [isEditing, setIsEditing] = useState(false);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(() => !cached("tasks"));
+  const [revision, setRevision] = useState(0);
+  const editing = useRef(false);
+  useEffect(() => { editing.current = isEditing; }, [isEditing]);
   const [isAdding, setIsAdding] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [dbError, setDbError] = useState<string | null>(null);
   const [aiOpen, setAiOpen] = useState(false);
 
   useEffect(() => {
+    let active = true;
     async function init() {
+      const wanted = new URLSearchParams(window.location.search).get("open");
+      const known = cached("tasks")?.some((x) => x.id === wanted);
+      if (known) { setSelectedTaskId(wanted); setShowDetailMobile(true); }
+
       const { data: { session } } = await db.auth.getSession();
       if (!session) { router.push("/Login"); return; }
 
-      const { data, error } = await db
-        .from("tasks")
-        .select("*")
-        .eq("user_id", session.user.id)
-        .order("created_at", { ascending: false });
-
+      const { data, error, stale } = await loadTasks();
+      if (!active) return;
       if (error) {
         setDbError(error.message);
-      } else if (data) {
-        const mapped = data.map(dbRowToTask);
-        setTasks(mapped);
-        const wanted = new URLSearchParams(window.location.search).get("open");
-        const target = mapped.find((x) => x.id === wanted);
-        setSelectedTaskId(target?.id ?? mapped[0]?.id ?? null);
+      } else if (data && !(cached("tasks") && (stale || editing.current))) {
+        setTasks(data);
+        const target = known ? undefined : data.find((x) => x.id === wanted);
+        setSelectedTaskId((cur) => target?.id ?? (data.some((x) => x.id === cur) ? cur : data[0]?.id ?? null));
         if (target) setShowDetailMobile(true);
+        setRevision((r) => r + 1);
+        remember("tasks", data);
       }
       setLoading(false);
     }
     init();
+    return () => { active = false; };
   }, [router]);
+
+  useEffect(() => { if (!loading) remember("tasks", tasks); }, [loading, tasks]);
 
   const selectedTask = tasks.find((t) => t.id === selectedTaskId) ?? null;
   const openCount = tasks.filter((t) => !t.completed).length;
@@ -95,7 +92,7 @@ export default function TasksPage() {
     if (error) {
       setDbError(`Couldn't create task: ${error.message}`);
     } else if (data) {
-      const newTask = dbRowToTask(data);
+      const newTask = rowToTask(data);
       setTasks((prev) => [newTask, ...prev]);
       setSelectedTaskId(newTask.id);
       setIsEditing(true);
@@ -175,7 +172,7 @@ export default function TasksPage() {
         open={aiOpen}
         onClose={() => setAiOpen(false)}
         onCreated={(rows) => {
-          const created = rows.map((r) => dbRowToTask(r as Record<string, string | boolean | null>));
+          const created = rows.map(rowToTask);
           setTasks((prev) => [...created, ...prev]);
           if (created[0]) {
             setSelectedTaskId(created[0].id);
@@ -200,7 +197,7 @@ export default function TasksPage() {
         </div>
         <div className={cn("min-w-0 flex-1", !showDetailMobile && "max-md:hidden")}>
           <TasksDetail
-            key={selectedTask?.id ?? "empty"}
+            key={`${selectedTask?.id ?? "empty"}-${revision}`}
             task={selectedTask}
             onDelete={handleDeleteTask}
             onBack={() => setShowDetailMobile(false)}
