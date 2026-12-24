@@ -8,11 +8,11 @@ const inter = Inter({
   subsets: ["latin"],
 });
 
+// no weight list: static weights break Turbopack's Google font loader on Vercel
 const cormorant = Cormorant_Garamond({
   variable: "--font-cormorant",
   subsets: ["latin"],
   style: ["normal", "italic"],
-  weight: ["500", "600", "700"],
 });
 
 // Apple only recognises splash screens via exact device-width/height + pixel-ratio
