@@ -317,6 +317,11 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const isActive = (href: string) => pathname === href || pathname.startsWith(href + "/");
   const soundOn = useSyncExternalStore(subscribeSound, isSoundOn, () => true);
 
+  // the app opened, so the login page's "sent straight back" guard no longer applies
+  useEffect(() => {
+    try { sessionStorage.removeItem("auto-open"); } catch { /* storage unavailable */ }
+  }, []);
+
   // browsers only allow audio after a user gesture — unlock on the first one
   useEffect(() => {
     const unlock = () => unlockAudio();
@@ -376,7 +381,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           the same "regular width" layout Apple's own apps (Notes, Reminders, Mail) use,
           just denser on a narrower iPad than on a Mac window. ── */}
       <aside className="hidden w-[76px] shrink-0 flex-col border-r border-line bg-surface pt-[env(safe-area-inset-top)] md:flex lg:w-[260px]">
-        <Link href="/" aria-label="Opusday home" className="flex h-16 shrink-0 items-center justify-center px-2 lg:justify-start lg:px-5">
+        <Link href="/dashboard" aria-label="Opusday home" className="flex h-16 shrink-0 items-center justify-center px-2 lg:justify-start lg:px-5">
           <span className="lg:hidden">
             <Wordmark showName={false} />
           </span>
@@ -485,7 +490,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       {/* ── iPhone column: compact top bar + content + bottom tab bar ── */}
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="relative z-30 flex h-[calc(3.5rem+env(safe-area-inset-top))] shrink-0 items-center gap-2 border-b border-line bg-surface px-3 pt-[env(safe-area-inset-top)] md:hidden">
-          <Link href="/" aria-label="Opusday home" className="flex items-center gap-2 pl-1">
+          <Link href="/dashboard" aria-label="Opusday home" className="flex items-center gap-2 pl-1">
             <Wordmark size="md" />
           </Link>
           <div className="ml-auto flex items-center gap-0.5">

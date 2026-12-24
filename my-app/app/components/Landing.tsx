@@ -1,13 +1,11 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import Link from "next/link";
-import { useEffect, useState, useSyncExternalStore } from "react";
-import { ArrowRight, BookOpen, CheckSquare, Moon, Sun, Timer, type LucideIcon } from "lucide-react";
+import { useSyncExternalStore } from "react";
+import { BookOpen, CheckSquare, Moon, Sun, Timer, type LucideIcon } from "lucide-react";
 import { LoginForm } from "@/components/login-form";
 import { Wordmark } from "@/app/components/AppShell";
 import { useDarkMode } from "@/app/context/DarkMode";
-import { db } from "@/lib/db";
 import { cn } from "@/lib/utils";
 
 const FEATURES: { icon: LucideIcon; title: string; text: string; tone: string }[] = [
@@ -29,19 +27,6 @@ const subscribeDesktop = (cb: () => void) => {
 export default function Landing() {
   const desktop = useSyncExternalStore(subscribeDesktop, () => window.matchMedia(DESKTOP).matches, () => false);
   const { dark, toggle } = useDarkMode();
-  const [signedIn, setSignedIn] = useState<boolean | null>(null);
-
-  useEffect(() => {
-    (async () => {
-      try {
-        const { data } = await db.auth.getSession();
-        setSignedIn(!!data.session);
-      } catch {
-        // Supabase not configured / unreachable — still show the sign-in form
-        setSignedIn(false);
-      }
-    })();
-  }, []);
 
   return (
     <div className="relative h-app w-full overflow-hidden">
@@ -91,28 +76,7 @@ export default function Landing() {
           <div
             className="w-full max-w-md justify-self-center lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:max-w-none lg:self-center lg:justify-self-stretch"
           >
-            {signedIn ? (
-              <div className="rounded-3xl border border-line bg-surface p-8 shadow-lift">
-                <p className="text-sm text-muted">Welcome back</p>
-                <p className="mt-1 font-display text-3xl font-bold tracking-[-0.03em] text-fg">
-                  Your day is ready<span className="text-accent">.</span>
-                </p>
-                <Link
-                  href="/dashboard"
-                  className="group mt-8 flex h-12 items-center justify-center gap-2 rounded-xl bg-accent text-sm font-semibold text-accent-ink transition-colors hover:bg-accent-strong"
-                >
-                  Continue <ArrowRight className="size-4" />
-                </Link>
-                <button
-                  onClick={async () => { await db.auth.signOut(); setSignedIn(false); }}
-                  className="mt-3 w-full text-center text-xs text-subtle hover:text-fg"
-                >
-                  Not you? Sign out
-                </button>
-              </div>
-            ) : (
-              <LoginForm />
-            )}
+            <LoginForm />
           </div>
 
           {/* Left (bottom): features */}

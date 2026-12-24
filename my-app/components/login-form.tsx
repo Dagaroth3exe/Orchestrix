@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
 import { ArrowRight } from "lucide-react";
 import { inputClass } from "@/app/components/kit";
 import { db } from "@/lib/db";
@@ -9,8 +8,24 @@ import { cn } from "@/lib/utils";
 
 type Mode = "login" | "register";
 
+/**
+ * A full page load, not router.push: the router may have cached "/dashboard
+ * redirects to /Login" from before the session cookie existed.
+ */
+const openApp = () => window.location.replace("/dashboard");
+
+/** True when we already tried to open the app moments ago and were sent back, so we don't loop. */
+function justBounced() {
+  try {
+    const last = Number(sessionStorage.getItem("auto-open") ?? 0);
+    sessionStorage.setItem("auto-open", String(Date.now()));
+    return Date.now() - last < 10_000;
+  } catch {
+    return false;
+  }
+}
+
 export function LoginForm({ className }: { className?: string }) {
-  const router = useRouter();
   const [mode, setMode] = useState<Mode>("login");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -21,22 +36,20 @@ export function LoginForm({ className }: { className?: string }) {
   const [oauthBusy, setOauthBusy] = useState<"google" | "apple" | null>(null);
   const [resumingRedirect, setResumingRedirect] = useState(true);
 
-  // picks back up a Google/Apple sign-in that had to fall back to a full-page redirect
+  // already signed in, or just back from Google/Apple: save the session, then open the app
   useEffect(() => {
     let cancelled = false;
     (async () => {
       const { data, error } = await db.auth.completeRedirectSignIn();
       if (cancelled) return;
-      if (error) setError(error.message);
-      if (data.session) {
-        router.replace("/dashboard");
-        router.refresh();
+      if (data.session && !justBounced()) {
+        openApp();
         return;
       }
+      if (error || data.session) setError(error?.message ?? "Your sign-in couldn't be saved. Please sign in again.");
       setResumingRedirect(false);
     })();
     return () => { cancelled = true; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const switchMode = (m: Mode) => {
@@ -55,8 +68,7 @@ export function LoginForm({ className }: { className?: string }) {
       if (mode === "login") {
         const { error } = await db.auth.signInWithPassword({ email, password });
         if (error) { setError(error.message); return; }
-        router.replace("/dashboard");
-        router.refresh();
+        openApp();
         return;
       }
 
@@ -67,8 +79,7 @@ export function LoginForm({ className }: { className?: string }) {
       });
       if (error) { setError(error.message); return; }
       if (!data.session) { setError("Account created, but signing in failed — please sign in."); setMode("login"); return; }
-      router.replace("/dashboard");
-      router.refresh();
+      openApp();
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
       setError(msg.toLowerCase().includes("fetch") ? "Couldn't reach the server. Check your connection and try again." : msg);
@@ -85,8 +96,7 @@ export function LoginForm({ className }: { className?: string }) {
       const { data, error } = await (providerName === "google" ? db.auth.signInWithGoogle() : db.auth.signInWithApple());
       if (error) { setError(error.message); return; }
       if (!data.session) return; // user closed the popup — no error to show
-      router.replace("/dashboard");
-      router.refresh();
+      openApp();
     } finally {
       setOauthBusy(null);
     }
