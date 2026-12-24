@@ -39,13 +39,13 @@ const splashLinks = SPLASH_DEVICES.flatMap(({ name, width, height, scale }) => [
 ]);
 
 export const metadata: Metadata = {
-  title: "Orchestrix",
-  description: "Orchestrix conducts your day — notes, tasks, cues and focus, arranged like a score.",
+  title: "Opusday",
+  description: "Opusday conducts your day — notes, tasks, cues and focus, arranged like a score.",
   manifest: "/manifest.webmanifest",
   appleWebApp: {
     capable: true,
     statusBarStyle: "black-translucent",
-    title: "Orchestrix",
+    title: "Opusday",
   },
   icons: {
     icon: [

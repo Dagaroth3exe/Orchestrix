@@ -45,7 +45,7 @@ export default function FocusPage() {
   // show the clock in the tab title while running
   useEffect(() => {
     const original = document.title;
-    if (running) document.title = `${fmt(timeLeft)} · ${isBreak ? "Rest" : "Focus"} — Orchestrix`;
+    if (running) document.title = `${fmt(timeLeft)} · ${isBreak ? "Rest" : "Focus"} — Opusday`;
     return () => { document.title = original; };
   }, [running, timeLeft, isBreak]);
 

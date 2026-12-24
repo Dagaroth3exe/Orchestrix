@@ -53,7 +53,7 @@ export function Display({ children, className }: { children: React.ReactNode; cl
   );
 }
 
-/** The Orchestrix note-head: a tilted coral ellipse with a stem. */
+/** The Opusday note-head: a tilted coral ellipse with a stem. */
 export function NoteMark({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 14 22" className={cn("inline-block h-[0.7em] w-auto", className)} aria-hidden>

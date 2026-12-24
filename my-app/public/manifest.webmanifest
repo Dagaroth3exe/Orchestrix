@@ -1,7 +1,7 @@
 {
-  "name": "Orchestrix",
-  "short_name": "Orchestrix",
-  "description": "Orchestrix conducts your day — notes, tasks, cues and focus, arranged like a score.",
+  "name": "Opusday",
+  "short_name": "Opusday",
+  "description": "Opusday conducts your day — notes, tasks, cues and focus, arranged like a score.",
   "start_url": "/dashboard",
   "scope": "/",
   "display": "standalone",

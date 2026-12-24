@@ -68,7 +68,7 @@ export default function Landing() {
               className="mb-5 inline-flex items-center gap-2 rounded-full border border-line bg-surface/70 px-3 py-1.5 text-xs font-medium text-muted"
             >
               <span className="size-1.5 rounded-full bg-accent" />
-              Your day, orchestrated
+              Your day, composed
             </p>
 
             <h1 className="font-display text-[clamp(3.4rem,7.5vw,6.25rem)] leading-[0.92] font-semibold tracking-[-0.015em] text-fg">

@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Orchestrix sound engine — cinematic, synthesized with Web Audio (no files).
+ * Opusday sound engine — cinematic, synthesized with Web Audio (no files).
  *
  * Used only for the desktop navbar. Each section owns a degree of D natural
  * minor: hovering swells a low string pad on it, clicking lands a short brass

@@ -2,7 +2,7 @@
 @variant dark (&:is(.dark *));
 
 /* ───────────────────────── Design tokens ─────────────────────────
-   Orchestrix — "the score". Charcoal stage, pastel sections, coral baton.
+   Opusday — "the score". Charcoal stage, pastel sections, coral baton.
    Dark is the primary look; light is a warm paper variant.            */
 
 :root {

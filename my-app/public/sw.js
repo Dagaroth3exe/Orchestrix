@@ -1,4 +1,4 @@
-// Orchestrix service worker — exists only to receive Web Push and show
+// Opusday service worker — exists only to receive Web Push and show
 // notifications. No offline caching (the app is all live data).
 
 self.addEventListener("install", () => {
@@ -10,7 +10,7 @@ self.addEventListener("activate", (event) => {
 });
 
 self.addEventListener("push", (event) => {
-  let data = { title: "Orchestrix", body: "You have an update.", url: "/dashboard" };
+  let data = { title: "Opusday", body: "You have an update.", url: "/dashboard" };
   try {
     if (event.data) data = { ...data, ...event.data.json() };
   } catch {

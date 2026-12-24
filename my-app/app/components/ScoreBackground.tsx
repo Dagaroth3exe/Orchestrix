@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 
 /**
- * "The Score" — the Orchestrix ambient background (cinematic stage).
+ * "The Score" — the Opusday ambient background (cinematic stage).
  *
  * Faint musical staves scroll slowly across a dotted stage, with notes and
  * bar lines generated deterministically so the score never repeats. The

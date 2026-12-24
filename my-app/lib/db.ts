@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Browser-side data & auth client for Orchestrix.
+ * Browser-side data & auth client for Opusday.
  *
  * Auth runs against Firebase (client SDK); every successful sign-in/sign-up
  * hands the ID token to /api/auth/session, which mints the httpOnly session

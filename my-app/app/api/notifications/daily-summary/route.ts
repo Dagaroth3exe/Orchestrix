@@ -15,7 +15,7 @@ async function summaryFor(userId: string): Promise<{ title: string; body: string
       ? `All clear — ${done ?? 0} task${done === 1 ? "" : "s"} done today. 🎉`
       : `${done ?? 0} done, ${pending ?? 0} still pending today.`;
 
-  return { title: "Orchestrix — end of day", body, url: "/Tasks" };
+  return { title: "Opusday — end of day", body, url: "/Tasks" };
 }
 
 /** Sends the summary to every subscription for one user, pruning any that are dead. */
