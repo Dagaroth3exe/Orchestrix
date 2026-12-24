@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { AnimatePresence, motion } from "framer-motion";
 import { AlertTriangle, Bell, CheckCheck, CheckCircle2, Info, X, XCircle } from "lucide-react";
 import { Btn, EmptyState, ErrorBanner, LoadingState, PageHeader } from "@/app/components/kit";
 import { db } from "@/lib/db";
@@ -88,7 +87,7 @@ export default function AlertsPage() {
               )}
             >
               {filter === f && (
-                <motion.span layoutId="alert-filter" className="absolute inset-0 rounded-full bg-ink" transition={{ type: "spring", stiffness: 420, damping: 34 }} />
+                <span className="absolute inset-0 rounded-full bg-ink" />
               )}
               <span className="relative">
                 {f}
@@ -108,17 +107,12 @@ export default function AlertsPage() {
           />
         ) : (
           <ul className="space-y-2">
-            <AnimatePresence initial={false}>
-              {visible.map((alert, i) => {
+              {visible.map((alert) => {
                 const t = TYPE[alert.type] ?? TYPE.info;
                 const Icon = t.icon;
                 return (
-                  <motion.li
+                  <li
                     key={alert.id}
-                    layout
-                    initial={{ opacity: 0, y: 12 }}
-                    animate={{ opacity: 1, y: 0, transition: { delay: Math.min(i * 0.04, 0.3) } }}
-                    exit={{ opacity: 0, x: 40, transition: { duration: 0.2 } }}
                     className={cn(
                       "group flex items-start gap-4 rounded-2xl border border-line p-4 transition-colors",
                       alert.read ? "bg-transparent" : "bg-surface-2/60"
@@ -147,14 +141,13 @@ export default function AlertsPage() {
                     <button
                       onClick={() => handleDismiss(alert.id)}
                       aria-label="Dismiss"
-                      className="grid size-8 shrink-0 place-items-center rounded-full text-subtle opacity-60 transition-all hover:bg-surface-3 hover:text-fg group-hover:opacity-100"
+                      className="grid size-8 shrink-0 place-items-center rounded-full text-subtle opacity-60 transition-colors hover:bg-surface-3 hover:text-fg group-hover:opacity-100"
                     >
                       <X className="size-4" />
                     </button>
-                  </motion.li>
+                  </li>
                 );
               })}
-            </AnimatePresence>
           </ul>
         )}
       </div>

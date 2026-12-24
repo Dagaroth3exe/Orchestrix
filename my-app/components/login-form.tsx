@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { AnimatePresence, motion } from "framer-motion";
 import { ArrowRight } from "lucide-react";
 import { inputClass } from "@/app/components/kit";
 import { db } from "@/lib/db";
@@ -118,10 +117,8 @@ export function LoginForm({ className }: { className?: string }) {
             )}
           >
             {mode === m && (
-              <motion.span
-                layoutId="auth-pill"
+              <span
                 className="absolute inset-0 rounded-lg bg-ink"
-                transition={{ type: "spring", stiffness: 420, damping: 34 }}
               />
             )}
             <span className="relative">{m === "login" ? "Sign in" : "Create account"}</span>
@@ -165,13 +162,8 @@ export function LoginForm({ className }: { className?: string }) {
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-3">
-        <AnimatePresence initial={false}>
           {mode === "register" && (
-            <motion.div
-              initial={{ height: 0, opacity: 0 }}
-              animate={{ height: "auto", opacity: 1 }}
-              exit={{ height: 0, opacity: 0 }}
-              transition={{ duration: 0.25 }}
+            <div
               className="overflow-hidden"
             >
               <label className="block pb-0.5">
@@ -185,9 +177,8 @@ export function LoginForm({ className }: { className?: string }) {
                   onChange={(e) => setName(e.target.value)}
                 />
               </label>
-            </motion.div>
+            </div>
           )}
-        </AnimatePresence>
 
         <label className="block">
           <span className="sr-only">Email</span>
@@ -221,10 +212,10 @@ export function LoginForm({ className }: { className?: string }) {
         <button
           type="submit"
           disabled={busy}
-          className="group mt-2 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-accent text-sm font-semibold text-accent-ink transition-all hover:bg-accent-strong active:scale-[0.98] disabled:opacity-60"
+          className="group mt-2 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-accent text-sm font-semibold text-accent-ink transition-colors hover:bg-accent-strong disabled:opacity-60"
         >
           {busy ? "One moment…" : mode === "login" ? "Enter your day" : "Create my account"}
-          {!busy && <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" />}
+          {!busy && <ArrowRight className="size-4" />}
         </button>
       </form>
 

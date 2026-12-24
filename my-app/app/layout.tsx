@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Cormorant_Garamond, Inter, JetBrains_Mono } from "next/font/google";
+import { Cormorant_Garamond, Inter } from "next/font/google";
 import "./globals.css";
 import { DarkModeProvider, themeInitScript } from "./context/DarkMode";
 
@@ -13,11 +13,6 @@ const cormorant = Cormorant_Garamond({
   subsets: ["latin"],
   style: ["normal", "italic"],
   weight: ["500", "600", "700"],
-});
-
-const mono = JetBrains_Mono({
-  variable: "--font-mono-face",
-  subsets: ["latin"],
 });
 
 // Apple only recognises splash screens via exact device-width/height + pixel-ratio
@@ -81,7 +76,7 @@ export default function RootLayout({
         ))}
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
       </head>
-      <body className={`${inter.variable} ${cormorant.variable} ${mono.variable} font-sans antialiased`}>
+      <body className={`${inter.variable} ${cormorant.variable} font-sans antialiased`}>
         <DarkModeProvider>{children}</DarkModeProvider>
       </body>
     </html>

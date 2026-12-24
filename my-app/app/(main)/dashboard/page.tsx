@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowRight,
   Bell,
@@ -20,8 +19,6 @@ import { db } from "@/lib/db";
 import { daysUntil, formatRelative, greeting } from "@/lib/format";
 import type { Task } from "@/lib/types";
 import { cn } from "@/lib/utils";
-
-const EASE = [0.22, 1, 0.36, 1] as const;
 
 const isoDay = (d: Date) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -154,20 +151,19 @@ export default function HomePage() {
       <div className="flex-1 space-y-4 overflow-y-auto p-5 md:p-8">
         {/* Row 1 — four equal stat tiles */}
         <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-          <Stat i={0} href="/Tasks" icon={Sun} label="Due today" value={today.filter((t) => !t.completed).length}
+          <Stat href="/Tasks" icon={Sun} label="Due today" value={today.filter((t) => !t.completed).length}
             caption={overdue ? `${overdue} overdue` : "Nothing overdue"} tone="bg-coral text-coral-fg" />
-          <Stat i={1} href="/Tasks" icon={ListTodo} label="Open tasks" value={open.length}
+          <Stat href="/Tasks" icon={ListTodo} label="Open tasks" value={open.length}
             caption={`${tasks.length - open.length} completed`} tone="bg-butter text-butter-fg" />
-          <Stat i={2} href="/Notes" icon={BookOpen} label="Notes" value={noteCount}
+          <Stat href="/Notes" icon={BookOpen} label="Notes" value={noteCount}
             caption={notes[0] ? `Last edited ${notes[0].updatedAt}` : "No notes yet"} tone="bg-mint text-mint-fg" />
-          <Stat i={3} href="/Alerts" icon={Bell} label="Unread alerts" value={unread}
+          <Stat href="/Alerts" icon={Bell} label="Unread alerts" value={unread}
             caption={unread ? "Needs your attention" : "All caught up"} tone="bg-sky text-sky-fg" />
         </div>
 
         {/* Row 2 — Today | This week (same height, same rows) */}
         <div className="grid gap-4 lg:grid-cols-2">
           <Card
-            i={4}
             icon={Sun}
             title="Today"
             meta={`${today.filter((t) => t.completed).length} of ${today.length} done`}
@@ -177,7 +173,6 @@ export default function HomePage() {
           </Card>
 
           <Card
-            i={5}
             icon={CalendarDays}
             title="This week"
             meta={week[selectedDay].toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" })}
@@ -209,7 +204,7 @@ export default function HomePage() {
 
         {/* Row 3 — Recent notes | Weekly rhythm (same height) */}
         <div className="grid gap-4 lg:grid-cols-2">
-          <Card i={6} icon={BookOpen} title="Recent notes" meta={`${noteCount} total`} href="/Notes">
+          <Card icon={BookOpen} title="Recent notes" meta={`${noteCount} total`} href="/Notes">
             {notes.length === 0 ? (
               <Empty text="No notes yet." />
             ) : (
@@ -232,17 +227,15 @@ export default function HomePage() {
             )}
           </Card>
 
-          <Card i={7} icon={ListTodo} title="Weekly rhythm" meta={`${rhythm.avg}% average completion`}>
+          <Card icon={ListTodo} title="Weekly rhythm" meta={`${rhythm.avg}% average completion`}>
             <div className="flex h-[13.5rem] items-end gap-2 px-5 pb-5">
               {rhythm.bars.map((b, i) => {
                 const isToday = i === 6;
                 return (
                   <div key={i} className="flex h-full flex-1 flex-col items-center justify-end gap-2">
                     <span className="text-[11px] text-subtle tabular-nums">{b.pct === null ? "–" : `${b.pct}%`}</span>
-                    <motion.div
-                      initial={{ height: 0 }}
-                      animate={{ height: `${b.pct === null ? 4 : Math.max(8, b.pct)}%` }}
-                      transition={{ delay: 0.3 + i * 0.05, duration: 0.7, ease: EASE }}
+                    <div
+                      style={{ height: `${b.pct === null ? 4 : Math.max(8, b.pct)}%` }}
                       className={cn("w-full max-w-12 rounded-lg", isToday ? "bg-accent" : b.pct === null ? "bg-surface-2" : "bg-surface-3")}
                     />
                     <span className={cn("text-xs", isToday ? "font-semibold text-accent" : "text-muted")}>
@@ -262,13 +255,13 @@ export default function HomePage() {
 /* ───────────────────────── building blocks ───────────────────────── */
 
 function Stat({
-  i, href, icon: Icon, label, value, caption, tone,
+  href, icon: Icon, label, value, caption, tone,
 }: {
-  i: number; href: string; icon: LucideIcon; label: string; value: number; caption: string; tone: string;
+  href: string; icon: LucideIcon; label: string; value: number; caption: string; tone: string;
 }) {
   return (
-    <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05, duration: 0.5, ease: EASE }}>
-      <Link href={href} className={cn("group flex h-36 flex-col justify-between rounded-2xl p-5 transition-transform hover:-translate-y-0.5", tone)}>
+    <div>
+      <Link href={href} className={cn("group flex h-36 flex-col justify-between rounded-2xl p-5", tone)}>
         <div className="flex items-center justify-between">
           <span className="text-sm font-medium opacity-80">{label}</span>
           <span className="grid size-8 place-items-center rounded-lg bg-black/10">
@@ -280,22 +273,19 @@ function Stat({
           <p className="mt-1.5 truncate text-xs opacity-70">{caption}</p>
         </div>
       </Link>
-    </motion.div>
+    </div>
   );
 }
 
 /** Every dashboard card shares this frame: header row (icon · title · meta · action), then content. */
 function Card({
-  i, icon: Icon, title, meta, onAdd, href, children,
+  icon: Icon, title, meta, onAdd, href, children,
 }: {
-  i: number; icon: LucideIcon; title: string; meta?: string; onAdd?: (title: string) => void; href?: string; children: React.ReactNode;
+  icon: LucideIcon; title: string; meta?: string; onAdd?: (title: string) => void; href?: string; children: React.ReactNode;
 }) {
   const [adding, setAdding] = useState(false);
   return (
-    <motion.section
-      initial={{ opacity: 0, y: 12 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ delay: i * 0.05, duration: 0.5, ease: EASE }}
+    <section
       className="flex h-[22rem] flex-col overflow-hidden rounded-2xl border border-line bg-surface"
     >
       <header className="flex h-16 shrink-0 items-center gap-3 px-5">
@@ -317,11 +307,9 @@ function Card({
           </Link>
         )}
       </header>
-      <AnimatePresence>
         {adding && onAdd && <QuickAdd onAdd={onAdd} onClose={() => setAdding(false)} />}
-      </AnimatePresence>
       <div className="min-h-0 flex-1 overflow-y-auto">{children}</div>
-    </motion.section>
+    </section>
   );
 }
 
@@ -330,10 +318,7 @@ function QuickAdd({ onAdd, onClose }: { onAdd: (t: string) => void; onClose: () 
   const ref = useRef<HTMLInputElement>(null);
   useEffect(() => ref.current?.focus(), []);
   return (
-    <motion.form
-      initial={{ opacity: 0, height: 0 }}
-      animate={{ opacity: 1, height: "auto" }}
-      exit={{ opacity: 0, height: 0 }}
+    <form
       onSubmit={(e) => {
         e.preventDefault();
         if (v.trim()) onAdd(v.trim());
@@ -351,7 +336,7 @@ function QuickAdd({ onAdd, onClose }: { onAdd: (t: string) => void; onClose: () 
         placeholder="New task — press Enter to add"
         className="mb-3 h-10 w-full rounded-xl border border-accent bg-surface-2 px-3.5 text-sm text-fg placeholder:text-subtle focus:outline-none"
       />
-    </motion.form>
+    </form>
   );
 }
 
@@ -359,12 +344,11 @@ function TaskList({ tasks, onToggle, empty }: { tasks: Task[]; onToggle: (t: Tas
   if (tasks.length === 0) return <Empty text={empty} />;
   return (
     <ul className="px-2 pb-2">
-      <AnimatePresence initial={false}>
         {tasks.map((t) => {
           const late = !t.completed && (daysUntil(t.dueDate) ?? 0) < 0;
           const p = priorityStyles[t.priority];
           return (
-            <motion.li key={t.id} layout initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+            <li key={t.id}>
               <div className="flex items-center gap-3 rounded-xl px-3 py-2.5 transition-colors hover:bg-surface-2">
                 <button
                   onClick={() => onToggle(t)}
@@ -385,10 +369,9 @@ function TaskList({ tasks, onToggle, empty }: { tasks: Task[]; onToggle: (t: Tas
                   {p.label}
                 </span>
               </div>
-            </motion.li>
+            </li>
           );
         })}
-      </AnimatePresence>
     </ul>
   );
 }

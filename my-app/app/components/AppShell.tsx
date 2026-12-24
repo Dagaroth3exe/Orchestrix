@@ -4,7 +4,6 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { AnimatePresence, motion } from "framer-motion";
 import {
   Bell,
   BellOff,
@@ -203,20 +202,12 @@ function GlobalSearch({ variant }: { variant: "inline" | "icon" }) {
         >
           <Search className="size-[18px]" />
         </button>
-        <AnimatePresence>
           {open && (
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              className="fixed inset-0 z-50 flex items-start justify-center bg-black/40 p-4 pt-[max(4rem,env(safe-area-inset-top))] backdrop-blur-sm"
+            <div
+              className="fixed inset-0 z-50 flex items-start justify-center bg-black/40 p-4 pt-[max(4rem,env(safe-area-inset-top))]"
               onClick={() => setOpen(false)}
             >
-              <motion.div
-                initial={{ opacity: 0, y: -10, scale: 0.98 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, y: -10, scale: 0.98 }}
-                transition={{ type: "spring", stiffness: 420, damping: 34 }}
+              <div
                 onClick={(e) => e.stopPropagation()}
                 className="w-full max-w-md overflow-hidden rounded-2xl border border-line bg-surface p-2 shadow-lift"
               >
@@ -233,10 +224,9 @@ function GlobalSearch({ variant }: { variant: "inline" | "icon" }) {
                   />
                 </div>
                 <div className="mt-1.5 max-h-72 overflow-y-auto p-0.5">{resultsList}</div>
-              </motion.div>
-            </motion.div>
+              </div>
+            </div>
           )}
-        </AnimatePresence>
       </>
     );
   }
@@ -256,19 +246,13 @@ function GlobalSearch({ variant }: { variant: "inline" | "icon" }) {
       <kbd className="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 rounded-md border border-line px-1.5 font-mono text-[10px] text-subtle">
         ⌘K
       </kbd>
-      <AnimatePresence>
         {open && q.trim() && (
-          <motion.div
-            initial={{ opacity: 0, y: -4 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -4 }}
-            transition={{ duration: 0.14 }}
+          <div
             className="absolute top-full right-0 left-0 z-50 mt-2 overflow-hidden rounded-2xl border border-line bg-surface p-1.5 shadow-lift"
           >
             {resultsList}
-          </motion.div>
+          </div>
         )}
-      </AnimatePresence>
     </div>
   );
 }
@@ -279,12 +263,11 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const { dark, toggle } = useDarkMode();
   const { profile, unread } = useProfileAndAlerts(pathname);
   const [menuOpen, setMenuOpen] = useState(false);
-  const menuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!menuOpen) return;
     const onDown = (e: MouseEvent) => {
-      if (!menuRef.current?.contains(e.target as Node)) setMenuOpen(false);
+      if (!(e.target as Element).closest("[data-account-menu]")) setMenuOpen(false);
     };
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && setMenuOpen(false);
     document.addEventListener("mousedown", onDown);
@@ -347,12 +330,8 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 
   /** Shared account popover content — anchored differently in the sidebar footer vs the mobile top bar. */
   const accountMenu = (
-    <motion.div
-      initial={{ opacity: 0, y: 8, scale: 0.98 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
-      exit={{ opacity: 0, y: 8, scale: 0.98 }}
-      transition={{ duration: 0.16 }}
-      className="absolute z-50 w-64 overflow-hidden rounded-2xl border border-line bg-surface shadow-lift"
+    <div
+      className="w-64 overflow-hidden rounded-2xl border border-line bg-surface shadow-lift"
     >
       <div className="p-4">
         <p className="truncate font-semibold text-fg">{profile?.name || "Your account"}</p>
@@ -388,7 +367,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         <LogOut className="size-4" />
         Sign out
       </button>
-    </motion.div>
+    </div>
   );
 
   return (
@@ -396,7 +375,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       {/* ── Sidebar: iPad & Mac (md+). Compact icon rail at md, full labelled sidebar at lg+ —
           the same "regular width" layout Apple's own apps (Notes, Reminders, Mail) use,
           just denser on a narrower iPad than on a Mac window. ── */}
-      <aside className="hidden w-[76px] shrink-0 flex-col border-r border-line bg-surface/70 pt-[env(safe-area-inset-top)] md:flex lg:w-[260px]">
+      <aside className="hidden w-[76px] shrink-0 flex-col border-r border-line bg-surface pt-[env(safe-area-inset-top)] md:flex lg:w-[260px]">
         <Link href="/" aria-label="Orchestrix home" className="flex h-16 shrink-0 items-center justify-center px-2 lg:justify-start lg:px-5">
           <span className="lg:hidden">
             <Wordmark showName={false} />
@@ -432,10 +411,8 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                 )}
               >
                 {active && (
-                  <motion.span
-                    layoutId="sidebar-pill"
+                  <span
                     className="absolute inset-0 rounded-xl bg-accent"
-                    transition={{ type: "spring", stiffness: 420, damping: 34 }}
                   />
                 )}
                 <Icon className="relative size-5 shrink-0 lg:size-[18px]" />
@@ -472,25 +449,18 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
               {soundOn ? <Music2 className="size-[18px]" /> : <VolumeX className="size-[18px]" />}
             </button>
             <button
-              onClick={(e) => toggle(e)}
+              onClick={toggle}
               aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}
               className="grid size-9 place-items-center rounded-xl text-muted transition-colors hover:bg-surface-2 hover:text-fg"
             >
-              <AnimatePresence mode="wait" initial={false}>
-                <motion.span
-                  key={dark ? "sun" : "moon"}
-                  initial={{ rotate: -90, opacity: 0 }}
-                  animate={{ rotate: 0, opacity: 1 }}
-                  exit={{ rotate: 90, opacity: 0 }}
-                  transition={{ duration: 0.2 }}
+                <span
                 >
                   {dark ? <Sun className="size-[18px]" /> : <Moon className="size-[18px]" />}
-                </motion.span>
-              </AnimatePresence>
+                </span>
             </button>
           </div>
 
-          <div ref={menuRef} className="relative">
+          <div data-account-menu className="relative">
             <button
               onClick={() => setMenuOpen((o) => !o)}
               aria-expanded={menuOpen}
@@ -506,65 +476,50 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
               </span>
               <ChevronDown className={cn("hidden size-4 shrink-0 text-muted transition-transform lg:block", menuOpen && "rotate-180")} />
             </button>
-            <AnimatePresence>
-              {menuOpen && <div className="absolute bottom-full left-0 mb-2">{accountMenu}</div>}
-            </AnimatePresence>
+              {menuOpen && <div className="absolute bottom-full left-0 z-50 mb-2">{accountMenu}</div>}
           </div>
         </div>
       </aside>
 
       {/* ── iPhone column: compact top bar + content + bottom tab bar ── */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="relative z-30 flex h-[calc(3.5rem+env(safe-area-inset-top))] shrink-0 items-center gap-2 border-b border-line bg-surface/[0.92] px-3 pt-[env(safe-area-inset-top)] backdrop-blur-md md:hidden">
+        <header className="relative z-30 flex h-[calc(3.5rem+env(safe-area-inset-top))] shrink-0 items-center gap-2 border-b border-line bg-surface px-3 pt-[env(safe-area-inset-top)] md:hidden">
           <Link href="/" aria-label="Orchestrix home" className="flex items-center gap-2 pl-1">
             <Wordmark size="md" />
           </Link>
           <div className="ml-auto flex items-center gap-0.5">
             <GlobalSearch variant="icon" />
             <button
-              onClick={(e) => toggle(e)}
+              onClick={toggle}
               aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}
               className="grid size-10 place-items-center rounded-xl text-muted transition-colors hover:bg-surface-2 hover:text-fg"
             >
-              <AnimatePresence mode="wait" initial={false}>
-                <motion.span
-                  key={dark ? "sun-m" : "moon-m"}
-                  initial={{ rotate: -90, opacity: 0 }}
-                  animate={{ rotate: 0, opacity: 1 }}
-                  exit={{ rotate: 90, opacity: 0 }}
-                  transition={{ duration: 0.2 }}
+                <span
                 >
                   {dark ? <Sun className="size-[18px]" /> : <Moon className="size-[18px]" />}
-                </motion.span>
-              </AnimatePresence>
+                </span>
             </button>
-            <div ref={menuRef} className="relative">
+            <div data-account-menu className="relative">
               <button onClick={() => setMenuOpen((o) => !o)} aria-expanded={menuOpen} aria-label="Account" className="grid size-10 place-items-center">
                 <span className="grid size-8 place-items-center rounded-lg bg-coral text-xs font-bold text-coral-fg">
                   {initials(profile)}
                 </span>
               </button>
-              <AnimatePresence>
-                {menuOpen && <div className="absolute top-full right-0 mt-2">{accountMenu}</div>}
-              </AnimatePresence>
+                {menuOpen && <div className="absolute top-full right-0 z-50 mt-2">{accountMenu}</div>}
             </div>
           </div>
         </header>
 
-        <main className="relative min-h-0 flex-1 overflow-hidden bg-surface/[0.9]">
-          <motion.div
-            key={pathname}
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
+        <main className="relative min-h-0 flex-1 overflow-hidden bg-surface">
+          <div
             className="h-full"
           >
             {children}
-          </motion.div>
+          </div>
         </main>
 
         {/* ── Mobile tab bar (iPhone only) ── */}
-        <nav className="flex items-center justify-around border-t border-line bg-surface/95 px-1 pt-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] backdrop-blur-xl md:hidden">
+        <nav className="flex items-center justify-around border-t border-line bg-surface px-1 pt-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] md:hidden">
           {NAV.map(({ label, href, icon: Icon }) => {
             const active = isActive(href);
             return (
@@ -572,15 +527,13 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                 key={href}
                 href={href}
                 className={cn(
-                  "relative flex flex-1 flex-col items-center gap-0.5 rounded-2xl py-1.5 text-[10px] font-medium transition-colors",
+                  "relative flex flex-1 flex-col items-center gap-0.5 rounded-2xl py-1.5 text-[10px] font-medium",
                   active ? "text-accent-ink" : "text-muted"
                 )}
               >
                 {active && (
-                  <motion.span
-                    layoutId="tab-pill"
+                  <span
                     className="absolute inset-0 rounded-2xl bg-accent"
-                    transition={{ type: "spring", stiffness: 420, damping: 34 }}
                   />
                 )}
                 <Icon className="relative size-5" />

@@ -13,7 +13,7 @@ export const themeInitScript = `(function(){try{var s=localStorage.getItem("${ST
 
 type DarkModeContextType = {
   dark: boolean;
-  toggle: (e?: React.MouseEvent) => void;
+  toggle: () => void;
 };
 
 const DarkModeContext = createContext<DarkModeContextType>({ dark: false, toggle: () => {} });
@@ -38,34 +38,7 @@ function setTheme(next: boolean) {
 export function DarkModeProvider({ children }: { children: React.ReactNode }) {
   const dark = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 
-  const toggle = (e?: React.MouseEvent) => {
-    const next = !getSnapshot();
-    const x = e?.clientX ?? window.innerWidth / 2;
-    const y = e?.clientY ?? window.innerHeight / 2;
-
-    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const doc = document as Document & {
-      startViewTransition?: (cb: () => void) => { ready: Promise<void> };
-    };
-
-    if (!doc.startViewTransition || reduceMotion) {
-      setTheme(next);
-      return;
-    }
-
-    const endRadius = Math.hypot(
-      Math.max(x, window.innerWidth - x),
-      Math.max(y, window.innerHeight - y)
-    );
-
-    const transition = doc.startViewTransition(() => setTheme(next));
-    transition.ready.then(() => {
-      document.documentElement.animate(
-        { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${endRadius}px at ${x}px ${y}px)`] },
-        { duration: 550, easing: "cubic-bezier(0.22, 1, 0.36, 1)", pseudoElement: "::view-transition-new(root)" }
-      );
-    });
-  };
+  const toggle = () => setTheme(!getSnapshot());
 
   return <DarkModeContext.Provider value={{ dark, toggle }}>{children}</DarkModeContext.Provider>;
 }

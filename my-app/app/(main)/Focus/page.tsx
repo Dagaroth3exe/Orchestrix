@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
 import { Pause, Play, RotateCcw } from "lucide-react";
 import { Btn, PageHeader } from "@/app/components/kit";
 import { cn } from "@/lib/utils";
@@ -78,14 +77,6 @@ export default function FocusPage() {
         {/* Timer */}
         <div className="flex flex-col items-center justify-center rounded-2xl border border-line bg-surface-2/40 p-6 md:p-8">
           <div className="relative grid aspect-square w-full max-w-[22rem] place-items-center">
-            {/* soft aura that breathes with the music */}
-            <div
-              className={cn(
-                "absolute inset-[14%] rounded-full blur-2xl transition-colors duration-700",
-                isBreak ? "bg-mint/40" : "bg-accent/20",
-                running ? "animate-breathe" : "opacity-40"
-              )}
-            />
             {/* tick marks: 60 beats around the dial */}
             <svg viewBox="0 0 300 300" className="absolute inset-0 size-full" aria-hidden>
               {Array.from({ length: 60 }).map((_, i) => {
@@ -108,7 +99,7 @@ export default function FocusPage() {
             </svg>
             <svg viewBox="0 0 300 300" className="absolute inset-0 size-full -rotate-90">
               <circle cx="150" cy="150" r={R} fill="none" stroke="var(--line-strong)" strokeWidth="2" />
-              <motion.circle
+              <circle
                 cx="150"
                 cy="150"
                 r={R}
@@ -117,28 +108,20 @@ export default function FocusPage() {
                 strokeWidth="4"
                 strokeLinecap="round"
                 strokeDasharray={C}
-                animate={{ strokeDashoffset: C * (1 - progress) }}
-                transition={{ duration: 1, ease: "linear" }}
+                strokeDashoffset={C * (1 - progress)}
               />
             </svg>
             <div className="relative flex flex-col items-center text-center">
-              <Metronome running={running} rest={isBreak} />
+              <Metronome rest={isBreak} />
               <p className="font-display text-[clamp(3.2rem,11vw,5rem)] leading-none font-bold tracking-[-0.04em] text-fg tabular-nums">
                 {fmt(timeLeft)}
               </p>
               <div className="mt-3 h-4">
-                <AnimatePresence mode="wait">
-                  <motion.p
-                    key={running ? "playing" : "idle"}
-                    initial={{ opacity: 0, y: 4 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -4 }}
-                    transition={{ duration: 0.5 }}
+                  <p
                     className="font-mono text-[11px] uppercase tracking-[0.2em] text-subtle"
                   >
                     {running ? (isBreak ? "on a break" : "focusing") : isBreak ? "break ready" : "ready"}
-                  </motion.p>
-                </AnimatePresence>
+                  </p>
               </div>
             </div>
           </div>
@@ -206,19 +189,15 @@ export default function FocusPage() {
 }
 
 /** A little metronome whose arm ticks once per second while the timer runs. */
-function Metronome({ running, rest }: { running: boolean; rest: boolean }) {
+function Metronome({ rest }: { rest: boolean }) {
   return (
     <svg viewBox="0 0 60 56" className="mb-3 h-12 w-auto" aria-hidden>
       <path d="M18 52 L26 6 Q30 2 34 6 L42 52 Z" fill="none" stroke="var(--line-strong)" strokeWidth="2" strokeLinejoin="round" />
       <line x1="14" x2="46" y1="52" y2="52" stroke="var(--line-strong)" strokeWidth="2" strokeLinecap="round" />
-      <motion.g
-        style={{ originX: 0.5, originY: 1 }}
-        animate={running ? { rotate: [-26, 26] } : { rotate: 0 }}
-        transition={running ? { duration: 1, repeat: Infinity, repeatType: "mirror", ease: "easeInOut" } : { duration: 0.4 }}
-      >
+      <g>
         <line x1="30" x2="30" y1="46" y2="8" stroke={rest ? "var(--mint)" : "var(--accent)"} strokeWidth="2.2" strokeLinecap="round" />
         <rect x="26.5" y="18" width="7" height="6" rx="1.5" fill={rest ? "var(--mint)" : "var(--accent)"} />
-      </motion.g>
+      </g>
       <circle cx="30" cy="46" r="2.4" fill="var(--fg)" />
     </svg>
   );

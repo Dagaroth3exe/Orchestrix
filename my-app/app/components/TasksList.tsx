@@ -89,7 +89,7 @@ export default function TasksList({
               key={p}
               onClick={() => onFilterChange(p)}
               className={cn(
-                "flex flex-1 items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-medium capitalize transition-all",
+                "flex flex-1 items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-medium capitalize transition-colors",
                 filterPriority === p ? "bg-surface text-fg shadow-soft" : "text-muted hover:text-fg"
               )}
             >

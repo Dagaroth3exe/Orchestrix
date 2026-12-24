@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
 import { ArrowLeft, BookOpen, Check, Pencil, Sparkles, Trash2, X } from "lucide-react";
 import { Btn, EmptyState } from "@/app/components/kit";
 import type { Note } from "@/lib/types";
@@ -145,12 +144,8 @@ export default function NotesDetail({
             <p className="mt-6 rounded-xl bg-danger-soft px-4 py-2.5 text-sm text-danger">{analyzeError}</p>
           )}
 
-          <AnimatePresence>
             {analysis && (
-              <motion.section
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: 10 }}
+              <section
                 className="mt-8 rounded-2xl border border-accent/25 bg-accent-soft p-5"
               >
                 <div className="mb-3 flex items-center justify-between">
@@ -198,9 +193,8 @@ export default function NotesDetail({
                     </span>
                   ))}
                 </div>
-              </motion.section>
+              </section>
             )}
-          </AnimatePresence>
         </div>
       </div>
     </div>
